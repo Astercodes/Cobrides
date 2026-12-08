@@ -36,7 +36,7 @@ footer.launch-footer{display:grid!important;grid-template-columns:1.5fr repeat(3
 .hero.hero-with-film:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(255,248,239,.97) 0%,rgba(255,246,235,.91) 29%,rgba(255,240,225,.56) 56%,rgba(255,230,213,.14) 100%);pointer-events:none}
 .hero-with-film .launch-hero-copy{width:100%;max-width:720px;position:relative}
 @media(min-width:1600px){.hero.hero-with-film{padding-left:max(8vw,calc((100vw - 1344px)/2))}}
-@media(max-width:760px){.hero.hero-with-film{min-height:650px;align-items:flex-end;padding:190px 23px 48px}.hero-background-film video{object-position:64% center}.hero-with-film .hero-background-film{background-position:64% center}.hero.hero-with-film:after{background:linear-gradient(0deg,rgba(255,248,239,.99) 0%,rgba(255,246,235,.95) 34%,rgba(255,240,225,.65) 62%,rgba(255,230,213,.12) 100%)}.hero-with-film .launch-hero-copy{max-width:550px}}
+@media(max-width:760px){.hero.hero-with-film{min-height:650px;align-items:flex-end;padding:190px 23px 48px}.hero-background-film video{object-position:40% center}.hero-with-film .hero-background-film{background-position:40% center}.hero.hero-with-film:after{background:linear-gradient(0deg,rgba(255,248,239,.99) 0%,rgba(255,246,235,.95) 34%,rgba(255,240,225,.65) 62%,rgba(255,230,213,.12) 100%)}.hero-with-film .launch-hero-copy{max-width:550px}}
 @media(prefers-reduced-motion:reduce){.hero-background-film video{display:none}}
 .hero.hero-with-film{background:#100e10}
 .hero-with-film .hero-background-film{background-color:#100e10}
