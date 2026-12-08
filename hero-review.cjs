@@ -16,7 +16,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   }
   assert(total>=45&&total<=50,`Expected roughly 48 seconds, got ${total}`);
   await page.waitForFunction(()=>document.querySelector('.hero-background-film').dataset.scene==='proposal'&&document.querySelector('video').currentTime>.1);
-  await page.route('**/hero-motion/traditional.mp4',r=>r.abort());await page.locator('video').dispatchEvent('ended');
+  await page.route(/\/hero-motion\/(?:mobile\/)?traditional\.mp4$/,r=>r.abort());await page.locator('video').dispatchEvent('ended');
   await page.waitForFunction(()=>document.querySelector('.hero-background-film').dataset.scene==='wedding'&&document.querySelector('video').readyState>=2);
   await page.emulateMedia({reducedMotion:'reduce'});await page.reload();assert.equal(await page.locator('video').getAttribute('src'),null);
   await page.emulateMedia({reducedMotion:'no-preference'});await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true,addEventListener(){}}}));await page.reload();assert.equal(await page.locator('video').getAttribute('src'),null);
