@@ -31,7 +31,7 @@ footer.launch-footer{display:grid!important;grid-template-columns:1.5fr repeat(3
 .help-intro h1 em{background:none;color:#bb422d}
 /* Real wedding film: quiet movement, clear copy, full-bleed composition. */
 .hero.hero-with-film{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:650px;max-width:none;padding:100px max(8vw,24px);background:#f7e9de}
-.hero-with-film .hero-background-film{position:absolute;inset:0;z-index:-2;margin:0;background:#efdbcb url('assets/editorial/hero-cinematic/proposal.jpg') center 42%/cover no-repeat}
+.hero-with-film .hero-background-film{position:absolute;inset:0;z-index:-2;margin:0;background:#efdbcb url('assets/editorial/hero-motion/proposal.jpg') center 42%/cover no-repeat}
 .hero-background-film video{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:saturate(.8)}
 .hero.hero-with-film:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(255,248,239,.97) 0%,rgba(255,246,235,.91) 29%,rgba(255,240,225,.56) 56%,rgba(255,230,213,.14) 100%);pointer-events:none}
 .hero-with-film .launch-hero-copy{width:100%;max-width:720px;position:relative}

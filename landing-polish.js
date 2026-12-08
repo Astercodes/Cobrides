@@ -5,8 +5,8 @@
  const scenes=[{name:'proposal',focus:'78%'},{name:'traditional',focus:'78%'},{name:'wedding',focus:'78%'},{name:'honeymoon',focus:'76%'}];
  let visible=true,index=0;const failed=new Set();
  const allowed=()=>!motion.matches&&!connection?.saveData&&!document.hidden&&visible;
- const showPoster=()=>{const scene=scenes[index],poster=`assets/editorial/hero-cinematic/${scene.name}.jpg`;video.poster=poster;art.style.backgroundImage=`url("${poster}")`;art.style.setProperty('--hero-focus',scene.focus);art.dataset.scene=scene.name;};
- const update=()=>{if(!allowed()||failed.size===scenes.length){video.pause();return;}if(!video.getAttribute('src')){showPoster();video.src=`assets/editorial/hero-cinematic/${scenes[index].name}.mp4`;}video.muted=true;video.play().then(()=>{if(!allowed())video.pause();}).catch(()=>{});};
+ const showPoster=()=>{const scene=scenes[index],poster=`assets/editorial/hero-motion/${scene.name}.jpg`;video.poster=poster;art.style.backgroundImage=`url("${poster}")`;art.style.setProperty('--hero-focus',scene.focus);art.dataset.scene=scene.name;};
+ const update=()=>{if(!allowed()||failed.size===scenes.length){video.pause();return;}if(!video.getAttribute('src')){showPoster();video.src=`assets/editorial/hero-motion/${scenes[index].name}.mp4`;}video.muted=true;video.play().then(()=>{if(!allowed())video.pause();}).catch(()=>{});};
  const advance=()=>{if(failed.size===scenes.length){video.pause();return;}do{index=(index+1)%scenes.length;}while(failed.has(index));video.removeAttribute('src');showPoster();update();};
  video.loop=false;video.addEventListener('ended',advance);video.addEventListener('error',()=>{failed.add(index);advance();});
  motion.addEventListener('change',update);connection?.addEventListener?.('change',update);document.addEventListener('visibilitychange',update);window.addEventListener('pageshow',update);

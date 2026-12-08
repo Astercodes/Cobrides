@@ -16,3 +16,6 @@ Modern Nigerian white-wedding reception in a candlelit contemporary Lagos ballro
 
 04 HONEYMOON
 Same fictional Nigerian newlyweds on a tropical honeymoon at dusk, laughing together beside an infinity pool overlooking a quiet palm-lined ocean bay. Bride wears flowing ivory resort dress, long soft black waves; groom wears sand linen shirt with rolled sleeves and light trousers. Tender relaxed embrace, both faces visible with natural joyful expressions. Moody twilight sky, warm lantern glow lighting dark skin, rippling reflections and romantic overwater terrace receding right. Left is near-black water and open dusk atmosphere. Refined romantic cinema, no flags or claims about real locations.
+
+SUBTLE MOTION PASS
+The approved PNGs remain unchanged. Final playback uses render-subtle-motion.py: a small multi-depth drift, subpixel torso rise, localized modulation of existing candle/lantern highlights, and feathered water displacement in the honeymoon background. No facial regeneration or large gestures. The original slow-camera render remains reproducible in render-scenes.ps1.

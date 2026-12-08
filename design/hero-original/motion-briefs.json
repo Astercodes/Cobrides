@@ -1,0 +1,27 @@
+{
+  "purpose": "Animate the four approved Cobridey hero images using image-to-video generation.",
+  "status": "Implemented as restrained local cinemagraph effects in render-subtle-motion.py; original images preserved.",
+  "shared_constraints": "Preserve the exact approved images. Use small depth drift, subpixel torso breathing, localized candlelight modulation and masked honeymoon water ripples. No regenerated faces, large gestures, new objects or changes to the composition. Silent 16:9 playback; respect reduced-motion and data-saving preferences.",
+  "scenes": [
+    {
+      "name": "proposal",
+      "source": "proposal.png",
+      "motion": "Small depth drift and torso rise with localized existing candlelight shimmer."
+    },
+    {
+      "name": "traditional",
+      "source": "traditional.png",
+      "motion": "Small depth drift, subpixel torso breathing and localized candlelight shimmer."
+    },
+    {
+      "name": "wedding",
+      "source": "wedding.png",
+      "motion": "Small depth drift and torso breathing with soft existing candlelight shimmer."
+    },
+    {
+      "name": "honeymoon",
+      "source": "honeymoon.png",
+      "motion": "Small depth drift and torso breathing, lantern shimmer, feathered displacement of background water only."
+    }
+  ]
+}
