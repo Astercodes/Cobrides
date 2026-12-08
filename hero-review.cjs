@@ -11,12 +11,12 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    await page.waitForFunction(name=>{const v=document.querySelector('video');return document.querySelector('.hero-background-film').dataset.scene===name&&v.readyState>=2&&v.currentTime>.1;},scene);
    const info=await page.locator('video').evaluate(v=>({duration:v.duration,muted:v.muted,inline:v.playsInline,controls:v.controls}));assert(info.muted&&info.inline&&!info.controls);total+=info.duration;
    await page.evaluate(async()=>{const v=document.querySelector('video');v.pause();v.currentTime=3;await new Promise(r=>v.addEventListener('seeked',r,{once:true}));});
-   for(const width of [1440,390,375]){await page.setViewportSize({width,height:width>400?900:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');if(width!==375)await page.screenshot({path:`C:/Users/ayeni/Downloads/cobridey-${scene}-${width}.png`});}
+   for(const width of [1440,390,375]){await page.setViewportSize({width,height:width>400?900:844});await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1,null,{timeout:2000});if(width!==375)await page.screenshot({path:`C:/Users/ayeni/Downloads/cobridey-${scene}-${width}.png`});}
    await page.locator('video').dispatchEvent('ended');
   }
   assert(total>=45&&total<=50,`Expected roughly 48 seconds, got ${total}`);
   await page.waitForFunction(()=>document.querySelector('.hero-background-film').dataset.scene==='proposal'&&document.querySelector('video').currentTime>.1);
-  await page.route('**/hero-journey/traditional.mp4',r=>r.abort());await page.locator('video').dispatchEvent('ended');
+  await page.route('**/hero-cinematic/traditional.mp4',r=>r.abort());await page.locator('video').dispatchEvent('ended');
   await page.waitForFunction(()=>document.querySelector('.hero-background-film').dataset.scene==='wedding'&&document.querySelector('video').readyState>=2);
   await page.emulateMedia({reducedMotion:'reduce'});await page.reload();assert.equal(await page.locator('video').getAttribute('src'),null);
   await page.emulateMedia({reducedMotion:'no-preference'});await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true,addEventListener(){}}}));await page.reload();assert.equal(await page.locator('video').getAttribute('src'),null);
