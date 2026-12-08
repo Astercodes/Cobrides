@@ -3,6 +3,39 @@ const response=(data,status=200)=>({ok:status>=200&&status<300,status,json:async
 function tab({shared=new Map(),fetcher}={}){const sessions=new Map(),events={},redirects=[];let stopped=0,faithResets=0,classResets=0,legalResets=0,legalReminderResets=0,vowResets=0,serviceResets=0,professionalResets=0,experienceTaskResets=0,runShowResets=0,issueResets=0,costResets=0,sharingResets=0,playlistResets=0,experienceFileResets=0,songSharingResets=0,centralResets=0,documentResets=0;const context=vm.createContext({window:{addEventListener:(name,fn)=>{events[name]=fn;},CoBridesCloud:{stop(){stopped++;}},CoBridesPrivateFaith:{reset(){faithResets++;}},CoBridesPrivateClasses:{reset(){classResets++;}},CoBridesPrivateLegal:{reset(){legalResets++;}},CobrideyLegalReminders:{reset(){legalReminderResets++;}},CobrideyPrivateVows:{reset(){vowResets++;}},CobrideyExperienceService:{reset(){serviceResets++;}},CobrideyExperienceProfessionals:{reset(){professionalResets++;}},CobrideyExperienceTasks:{reset(){experienceTaskResets++;}},CobrideyExperienceRunShow:{reset(){runShowResets++;}},CobrideyExperienceIssues:{reset(){issueResets++;}},CobrideyExperienceCosts:{reset(){costResets++;}},CobrideyExperienceSharing:{reset(){sharingResets++;}},CobrideyExperiencePlaylist:{reset(){playlistResets++;}},CobrideyExperienceFiles:{reset(){experienceFileResets++;}},CobrideySongSharing:{reset(){songSharingResets++;}},CobrideyCentral:{reset(){centralResets++;}},CobrideyDocuments:{reset(){documentResets++;}}},CoBridesAuthCore:Core,sessionStorage:{getItem:k=>sessions.get(k)||null,setItem:(k,v)=>sessions.set(k,v),removeItem:k=>sessions.delete(k)},localStorage:{getItem:k=>shared.get(k)||null,setItem:(k,v)=>shared.set(k,v)},location:{pathname:'/journey.html',replace:value=>redirects.push(value)},AbortSignal,fetch:async(url,options)=>{if(url==='/api/workspace-config')return response({configured:true,url:'https://test.supabase.co',key:'sb_publishable_test'});if(fetcher)return fetcher(url,options);if(url==='/api/sign-out')return response({signedOut:true});return response(null,204);}});vm.runInContext(fs.readFileSync('auth-client.js','utf8'),context);return {auth:context.window.CoBridesAuth,sessions,events,redirects,stopped:()=>stopped,faithResets:()=>faithResets,classResets:()=>classResets,legalResets:()=>legalResets,legalReminderResets:()=>legalReminderResets,vowResets:()=>vowResets,serviceResets:()=>serviceResets,professionalResets:()=>professionalResets,experienceTaskResets:()=>experienceTaskResets,runShowResets:()=>runShowResets,issueResets:()=>issueResets,costResets:()=>costResets,sharingResets:()=>sharingResets,playlistResets:()=>playlistResets,experienceFileResets:()=>experienceFileResets,songSharingResets:()=>songSharingResets,centralResets:()=>centralResets,documentResets:()=>documentResets,shared};}
 const session={access_token:'test-access',refresh_token:'test-refresh'};
 
+test('switching account in another tab invalidates the old owner session and redirects',()=>{
+ const shared=new Map(),owner=tab({shared}),planner=tab({shared});
+ owner.auth.store({...session,user:{id:'owner'}});
+ planner.auth.store({...session,access_token:'planner-token',user:{id:'planner'}});
+ owner.events.storage({key:'cb-auth-account',newValue:shared.get('cb-auth-account')});
+ assert.equal(owner.auth.read(),null);
+ assert.equal(owner.redirects[0],'/login.html?signed_out=1');
+ assert.equal(planner.auth.read().user.id,'planner');
+});
+
+test('cross-tab account switch blocks an owner write even before the storage event',async()=>{
+ let writes=0;const shared=new Map(),owner=tab({shared,fetcher:async()=>{writes++;return response({});}}),planner=tab({shared});
+ const account={...session,user:{id:'owner'}};owner.auth.store(account);
+ planner.auth.store({...session,access_token:'planner-token',user:{id:'planner'}});
+ await assert.rejects(owner.auth.request('/rest/v1/rpc/cb_save_shared_task',{title:'Unauthorized attempt'},account),e=>e.code==='CB_SESSION_CHANGED');
+ assert.equal(writes,0);
+});
+
+test('a late owner response cannot render after a different tab signs in',async()=>{
+ let finish;const shared=new Map(),pending=new Promise(r=>finish=r),owner=tab({shared,fetcher:async()=>pending}),planner=tab({shared});
+ const account={...session,user:{id:'owner'}};owner.auth.store(account);
+ const request=owner.auth.request('/rest/v1/cb_projects',null,account);await new Promise(r=>setImmediate(r));
+ planner.auth.store({...session,access_token:'planner-token',user:{id:'planner'}});
+ finish(response([{id:'private-owner-project'}]));
+ await assert.rejects(request,e=>e.code==='CB_SESSION_CHANGED');
+});
+
+test('same-account sign-in in another tab preserves valid sessions',()=>{
+ const shared=new Map(),a=tab({shared}),b=tab({shared});a.auth.store({...session,user:{id:'owner'}});
+ b.auth.store({...session,access_token:'rotated',user:{id:'owner'}});
+ assert.equal(a.auth.read().user.id,'owner');assert.equal(b.auth.read().user.id,'owner');
+});
+
 test('protected responses are discarded after logout even when the backend already replied',async()=>{let deliver;const pending=new Promise(r=>deliver=r),d=tab({fetcher:async url=>url.includes('/rest/v1/')?pending:url==='/api/sign-out'?response({signedOut:true}):response(null,204)});const account={...session,user:{id:'owner'}};d.auth.store(account);const job=d.auth.request('/rest/v1/cb_projects',null,account);await new Promise(r=>setImmediate(r));await d.auth.signOut();deliver(response([{id:'private-wedding'}]));await assert.rejects(job,e=>e.code==='CB_SESSION_CHANGED');});
 
 test('account switching invalidates pending reads without interrupting same-account token rotation',async()=>{let deliver;const pending=new Promise(r=>deliver=r),d=tab({fetcher:async url=>url.includes('/rest/v1/')?pending:response({})});const account={...session,user:{id:'owner'}};d.auth.store(account);const job=d.auth.request('/rest/v1/cb_projects',null,account);await new Promise(r=>setImmediate(r));d.auth.store({...account,access_token:'rotated'});deliver(response([{id:'own-wedding'}]));assert.equal((await job)[0].id,'own-wedding');let next;const deferred=new Promise(r=>next=r),second=tab({fetcher:async()=>deferred});second.auth.store(account);const stale=second.auth.request('/rest/v1/cb_projects',null,account);await new Promise(r=>setImmediate(r));second.auth.store({...account,access_token:'other-token',user:{id:'other'}});next(response([{id:'old-account-wedding'}]));await assert.rejects(stale,e=>e.code==='CB_SESSION_CHANGED');assert.equal(second.auth.read().user.id,'other');});
