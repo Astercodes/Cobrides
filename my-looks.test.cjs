@@ -4,3 +4,24 @@ const c=vm.createContext({state,document:{addEventListener:(name,fn)=>(listeners
 test('left category navigation preserves existing bridal looks and separates venue concepts',()=>{const a=setup();assert.match(a.run('vsLooks()'),/My ceremony outfit/);assert.match(a.run('vsLooks()'),/sp-looks-nav/);a.run("spLookCategory='venue'");const html=a.run('vsLooks()');assert(!html.includes('My ceremony outfit'));assert.match(html,/Imagine the whole setting/);assert.deepEqual(Array.from(a.run('spActiveLookSlots().map(s=>s[0])')),['venue','ceremony','reception','entrance','lighting','layout']);});
 test('venue concepts save to their own collection and reopen with the chosen components',()=>{const a=setup();a.run("spLookCategory='venue';spLookEditor='new';spEnsureLookDraft({});spLookDraft.venue={visionId:'venue-image'}");const form={id:'sp-look-form',dataset:{id:''},values:{title:'Our garden reception',eventId:'',notes:'Warm lighting'},querySelector:()=>a.status};for(const listener of a.listeners.submit)listener({target:form,preventDefault(){}});assert.equal(a.status.textContent,'');assert.equal(a.state.wardrobeLooks.length,1);assert.equal(a.state.visionLooks.length,1);assert.equal(a.state.visionLooks[0].lookKind,'venue');assert.equal(a.state.visionLooks[0].components.venue.visionId,'venue-image');assert.match(a.run('vsLooks()'),/Our garden reception/);a.run("spLookCategory='decor'");assert(!a.run('vsLooks()').includes('Our garden reception'));});
 test('every concept category has distinct slots and accepts uploaded images',()=>{const a=setup();for(const category of ['decor','tables','florals','cake']){a.run(`spLookCategory='${category}';spLookEditor='new';spLookDraft=null;spEnsureLookDraft({});spLookDraft[spActiveLookSlots()[0][0]]={media:{data:'https://images.test/upload.jpg'}}`);const html=a.run('spLookFrame(spLookDraft,true)');assert.match(html,/upload.jpg/);assert.match(html,/sp-concept-frame/);assert.equal(a.run('spActiveLookSlots().length'),6);assert(a.run('spLookDraftKey').includes(':'+category+':'));}});
+
+
+test('saved look snapshots retain selected media after a source changes or is deleted',()=>{
+ const a=setup();a.state.visions[0].previewImage='https://images.test/original.jpg';a.state.visions[0].note='Private inspiration note';a.state.visions[0].creator='Creator';
+ a.state.visionLooks=[{id:'venue',projectId:'w',lookKind:'venue',components:{venue:{visionId:'venue-image'}}}];
+ a.run("spRetainLookInspiration(state,state.visions[0])");const snapshot=a.state.visionLooks[0].components.venue.snapshot;
+ assert.equal(snapshot.previewImage,'https://images.test/original.jpg');assert.equal(snapshot.projectId,'w');assert.equal(snapshot.note,undefined);assert.equal(snapshot.creator,undefined);
+ a.state.visions[0].previewImage='https://images.test/changed.jpg';a.state.visions[0].archived=true;
+ const opened=a.run("spBuildLookComponents(state.visionLooks[0])");assert.equal(opened.venue.snapshot.previewImage,'https://images.test/original.jpg');assert.equal(a.state.visionLooks.length,1);
+});
+test('legacy saved looks can recover an archived source within their own wedding',()=>{
+ const a=setup();a.state.visions[0].archived=true;a.state.visions[0].previewImage='https://images.test/retained.jpg';
+ const opened=a.run("spBuildLookComponents({lookKind:'venue',components:{venue:{visionId:'venue-image'}}})");assert.equal(opened.venue.snapshot.previewImage,'https://images.test/retained.jpg');
+});
+test('source retention preserves both look collections and never changes a different wedding',()=>{
+ const a=setup();a.state.wardrobeLooks=[{id:'bridal',projectId:'w',components:{outfit:{visionId:'venue-image'}}}];a.state.visionLooks=[{id:'venue',projectId:'w',lookKind:'venue',components:{venue:{visionId:'venue-image'}}},{id:'foreign',projectId:'other',lookKind:'venue',components:{venue:{visionId:'venue-image'}}}];
+ a.run("spRetainLookInspiration(state,state.visions[0])");assert(a.state.wardrobeLooks[0].components.outfit.snapshot);assert(a.state.visionLooks[0].components.venue.snapshot);assert.equal(a.state.visionLooks[1].components.venue.snapshot,undefined);
+});
+test('foreign project source identifiers cannot supply images to a look snapshot',()=>{
+ const a=setup();a.state.visions[0].projectId='foreign';const opened=a.run("spBuildLookComponents({lookKind:'venue',components:{venue:{visionId:'venue-image'}}})");assert.equal(opened.venue,undefined);
+});
