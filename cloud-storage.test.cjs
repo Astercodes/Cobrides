@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 function device(server,user='u',storage=new Map(),search='',files=null){
 const identity={user:{id:user}},cache='furbrides-v1:'+user,elements=[],timers=[];
 const node=()=>({style:{},children:[],attributes:{},append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;},setAttribute(k,v){this.attributes[k]=v;},hidden:false});
-const A={current:async()=>identity,accountContext:async()=>({defaultDemo:server.demoOwner===user}),request:async(path,body)=>{
+const A={current:async()=>server.expired?null:identity,accountContext:async()=>({defaultDemo:server.demoOwner===user}),request:async(path,body)=>{
  if(server.offline)throw Error('Network unavailable');
  const key=user+':'+(body?.p_workspace||'bride');
  if(path.includes('cb_can_seed_demo'))return false;
@@ -76,4 +76,41 @@ test('schema-cache failure retries automatically with a compact status and clear
 });
 test('revision-conflict migrations never use serialization errors for application conflicts',()=>{
  for(const file of fs.readdirSync('supabase').filter(f=>f.endsWith('.sql')&&f!=='save-conflict-repair.sql'))assert(!/errcode\s*=\s*'40001'/i.test(fs.readFileSync('supabase/'+file,'utf8')),file);
+});
+
+
+test('expired authentication retains pending profile edits and resumes only after reauthentication',async()=>{
+ const server=new Map(),a=device(server);await a.cloud.open(a.identity);server.expired=true;
+ a.cloud.save({profile:{name:'Private bride',partner:'Private partner'}});await a.cloud.flush();
+ assert.equal(server.size,0);assert.equal(a.cloud.status().state,'error');assert.match(a.cloud.status().error,/Sign in again/);
+ assert.equal(JSON.parse(a.storage.get('cb-outbox:u:bride')).payload.profile.name,'Private bride');
+ server.expired=false;await a.cloud.flush();assert.equal(a.cloud.status().state,'saved');assert.equal(server.get('u:bride').payload.profile.partner,'Private partner');
+});
+
+test('onboarding commit rejected by server preserves draft and does not falsely complete',async()=>{
+ const server=new Map(),a=device(server);await a.cloud.open(a.identity);server.beforeSave=async()=>{throw Object.assign(Error('Service temporarily unavailable'),{status:503});};
+ await assert.rejects(a.cloud.commit({onboarding:{completedAt:'test'},profile:{name:'Bride'}}),/temporarily unavailable/);
+ assert.equal(server.size,0);assert(a.storage.has('cb-outbox:u:bride'));assert.equal(a.cloud.status().state,'error');
+ server.beforeSave=null;await a.cloud.flush();assert.equal(server.get('u:bride').payload.profile.name,'Bride');assert.equal(a.cloud.status().pending,false);
+});
+
+test('simultaneous repeated flush actions produce one confirmed write',async()=>{
+ const server=new Map(),a=device(server);await a.cloud.open(a.identity);let release,writes=0;
+ server.beforeSave=()=>{writes++;return new Promise(r=>release=r);};a.cloud.save({profile:{name:'One bride'}});
+ const jobs=Array.from({length:12},()=>a.cloud.flush());await new Promise(r=>setImmediate(r));assert.equal(writes,1);release();await Promise.all(jobs);
+ assert.equal(server.get('u:bride').revision,1);assert.equal(a.cloud.status().pending,false);
+});
+
+for(const sameField of [false,true])test('independent sessions preserve '+(sameField?'same-field':'different-field')+' conflicts without silently losing either edit',async()=>{
+ const server=new Map(),seed=device(server);await seed.cloud.open(seed.identity);await seed.cloud.commit({profile:{name:'Original',location:'Original location'}});
+ const a=device(server),b=device(server);await a.cloud.open(a.identity);await b.cloud.open(b.identity);
+ a.cloud.save({profile:{name:'First edit',location:'Original location'}});await a.cloud.flush();
+ const second={profile:{name:sameField?'Second edit':'Original',location:sameField?'Original location':'Second location'}};
+ b.cloud.save(second);await b.cloud.flush();assert.equal(b.cloud.status().state,'conflict');assert.equal(server.get('u:bride').payload.profile.name,'First edit');
+ assert.deepEqual(JSON.parse(b.storage.get('cb-outbox:u:bride')).payload,second);
+ const reopened=device(server,'u',b.storage);await reopened.cloud.open(reopened.identity);assert.equal(reopened.cloud.status().state,'conflict');
+});
+
+test('a stopped workspace cannot queue or flush private edits',async()=>{
+ const server=new Map(),a=device(server);await a.cloud.open(a.identity);a.cloud.stop();a.cloud.save({profile:{name:'Old account'}});await a.cloud.flush();assert.equal(server.size,0);assert.equal(a.storage.size,0);
 });
