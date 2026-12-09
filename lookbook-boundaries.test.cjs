@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+test('real A4 lookbook rendering wraps long Unicode notes and lays out eight component images',{skip:!process.env.CB_CANVAS_PATH||!process.env.CB_QA_FIXTURES},async()=>{
+ const {createCanvas,loadImage}=require(process.env.CB_CANVAS_PATH),out=process.env.CB_LOOKBOOK_EVIDENCE;const ctx={window:{},document:{createElement:()=>createCanvas(1,1)}};vm.createContext(ctx);vm.runInContext(fs.readFileSync('lookbook-layout.js','utf8'),ctx);
+ const photo=await loadImage(path.join(process.env.CB_QA_FIXTURES,'portrait.jpg'));photo.naturalWidth=photo.width;photo.naturalHeight=photo.height;
+ const look={title:'Àṣọ celebration — a thoughtfully coordinated ivory and amber reception look with family traditions',notes:('Thoughtful details, beautiful textures and meaningful traditions. Àṣọ, love & joy.\n').repeat(120)};
+ const entries=['Outfit','Accessories','Shoes','Bag','Hair','Makeup','Veil','Nails'].map((label,i)=>({label,number:i+1,photo}));
+ const opts={entries,config:{label:'Bridal looks',people:true},couple:'QA Bride & QA Partner',ceremony:'Traditional wedding',index:1,total:1};
+ const frame=ctx.window.CoBridesLookbook.page(look,opts);assert(frame.overflow.length>100);const notes=ctx.window.CoBridesLookbook.details(look,opts,frame.overflow);assert(notes.length>1);const decoded=await loadImage(frame.image);assert.equal(decoded.width,2480);assert.equal(decoded.height,3508);if(out){fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'long-title-eight-components.png'),Buffer.from(frame.image.split(',')[1],'base64'));fs.writeFileSync(path.join(out,'long-notes-page.png'),Buffer.from(notes[0].image.split(',')[1],'base64'));}
+ const imageCtx=createCanvas(1,1).getContext('2d');imageCtx.font='34px Arial';const wrapped=ctx.window.CoBridesLookbook.lines(imageCtx,'A'.repeat(1000),300);assert(wrapped.length>1);assert(wrapped.every(line=>imageCtx.measureText(line).width<=301));
+});
