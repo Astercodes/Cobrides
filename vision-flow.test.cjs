@@ -28,3 +28,11 @@ test('canonical source identity keeps different posts and query-dependent websit
  assert.notEqual(VisionCore.sourceKey('https://www.instagram.com/p/ABC123/'),VisionCore.sourceKey('https://www.instagram.com/p/DEF456/'));
  assert.notEqual(VisionCore.sourceKey('https://example.com/product?id=1'),VisionCore.sourceKey('https://example.com/product?id=2'));
 });
+
+
+test('canceling inspiration deletion does not mutate the item or its board memberships',()=>{
+ const idea={id:'idea',projectId:'p',boardIds:['a','b']};let deleted=0;const c=vm.createContext({vsRows:()=>[idea],confirm:()=>false,vsDeleteInspiration:()=>deleted++});
+ vm.runInContext(source.slice(source.indexOf('function vsRequestDelete('),source.indexOf("\nwindow.addEventListener('cb-inspiration")),c);
+ assert.equal(c.vsRequestDelete('idea'),false);assert.equal(deleted,0);assert.deepEqual(idea.boardIds,['a','b']);assert.equal(idea.archived,undefined);
+ c.confirm=()=>true;assert.equal(c.vsRequestDelete('idea'),true);assert.equal(deleted,1);assert.throws(()=>c.vsRequestDelete('foreign'));
+});
