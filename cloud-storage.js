@@ -3,7 +3,7 @@
 let session,workspace,cacheKey,outboxKey,revision=0,pending=null,saving=false,conflict=false,timer,notice,ready=false,envelope=null,demoMode=false,lastError='',syncState='loading',backupFailed=false,deviceWrite=Promise.resolve(),retryCount=0,noticeTimer;
 const A=window.CoBridesAuth;
 function status(){return {state:syncState,pending:!!pending,revision,error:lastError,backupFailed};}
-function indicate(state,text,blocked=false){syncState=state;show(text,blocked);}
+function indicate(state,text,blocked=false){syncState=state;show(text,blocked);if(typeof window.dispatchEvent==='function'&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('cobridey:save-status'));}
 function read(key){try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}}
 function show(text,blocked=false){
  if(!notice){notice=document.createElement('aside');notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.style.cssText='position:fixed;bottom:18px;right:18px;z-index:10000;background:white;color:black;border:1px solid #ece4ec;border-radius:20px;padding:8px 13px;max-width:min(360px,calc(100vw - 36px));box-sizing:border-box;box-shadow:0 3px 14px #0001;font:12px system-ui';document.body.append(notice);}
