@@ -9,7 +9,7 @@ function show(text,blocked=false){
  if(!notice){notice=document.createElement('aside');notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.style.cssText='position:fixed;bottom:18px;right:18px;z-index:10000;background:white;color:black;border:1px solid #ece4ec;border-radius:20px;padding:8px 13px;max-width:min(360px,calc(100vw - 36px));box-sizing:border-box;box-shadow:0 3px 14px #0001;font:12px system-ui';document.body.append(notice);}
  clearTimeout(noticeTimer);notice.replaceChildren();notice.hidden=false;
  const temporary=!blocked&&!backupFailed&&pending&&['error','offline'].includes(syncState)&&!/too large|allowance|quota|Sign in|permission|denied/i.test(lastError);
- const label=temporary?(syncState==='offline'?'Offline · will sync automatically':'Reconnecting · autosave will retry'):syncState==='pending'||syncState==='saving'?'Saving…':text;
+ const label=temporary?(syncState==='offline'?'Offline - will sync automatically':'Reconnecting - autosave will retry'):syncState==='pending'||syncState==='saving'?'Saving...':text;
  notice.append(document.createTextNode(label));notice.setAttribute('title',temporary?'Your edits are backed up. Saving resumes automatically when the connection returns.':text);
  if(syncState==='saved')noticeTimer=setTimeout(()=>{if(notice)notice.hidden=true;},1400);
  if(blocked||backupFailed||!temporary&&syncState==='error'){
