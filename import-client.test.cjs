@@ -4,3 +4,21 @@ test('preview requests carry bearer headers, never tokens in their URLs, and ref
 test('import helper refuses sending credentials to arbitrary endpoints',async()=>{const c=client();await assert.rejects(c.imports.fetch('https://elsewhere.example'),/Invalid import request/);assert.equal(c.calls.length,0);});
 
 test('preview image blobs are account-scoped and revoked on sign-out',async()=>{const c=client(true),source='https://i.pinimg.com/a.jpg';c.scan();await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));assert.equal(c.imports.image(source),'blob:private-preview');assert.equal(c.calls[0].options.headers.Authorization,'Bearer a.token');c.imports.reset();c.setIdentity({user:{id:'b'},access_token:'b.token'});assert.notEqual(c.imports.image(source),'blob:private-preview');assert.deepEqual(c.revoked,['blob:private-preview']);});
+
+test('expired previews recover from the original source and notify the matching account',async()=>{
+ let scan;const events=[],calls=[],notes=[];const identity={user:{id:'owner'},access_token:'test'};
+ const image={isConnected:true,dataset:{cbImportImage:'https://i.pinimg.com/expired.jpg',vsSource:'https://www.pinterest.com/pin/123/'},style:{},parentElement:{querySelector:()=>null,append:n=>notes.push(n)}};
+ class ImageURL extends URL{};ImageURL.createObjectURL=()=> 'blob:recovered';ImageURL.revokeObjectURL=()=>{};
+ const root={CoBridesAuth:{read:()=>identity,current:async()=>identity},addEventListener(){},dispatchEvent:e=>events.push(e)};
+ const c=vm.createContext({window:root,CoBridesAuth:root.CoBridesAuth,document:{documentElement:{},addEventListener(){},querySelectorAll:()=>[image],createElement:()=>({})},MutationObserver:class{constructor(fn){scan=fn}observe(){}},queueMicrotask,AbortSignal,URL:ImageURL,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},fetch:async(url)=>{calls.push(url);if(url.includes('/link-preview'))return new Response(JSON.stringify({image:'https://i.pinimg.com/recovered.jpg'}));if(url.includes('expired.jpg'))return new Response(JSON.stringify({error:'Expired'}),{status:410});return new Response(new Blob(['photo'],{type:'image/jpeg'}));}});
+ vm.runInContext(fs.readFileSync('import-security.js','utf8'),c);scan();for(let i=0;i<6;i++)await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(image.src,'blob:recovered');assert.equal(image.dataset.cbImportReady,'true');assert.equal(image.dataset.vsSource,'https://www.pinterest.com/pin/123/');assert.equal(notes.length,0);assert.equal(calls.length,3);assert.equal(events[0].detail.owner,'owner');assert.equal(events[0].detail.previous,'https://i.pinimg.com/expired.jpg');
+});
+
+test('a provider outage stops retries, leaves original source intact and explains the unavailable preview',async()=>{
+ let scan;const calls=[],notes=[],identity={user:{id:'owner'},access_token:'test'},image={isConnected:true,dataset:{cbImportImage:'https://i.pinimg.com/expired.jpg',vsSource:'https://www.pinterest.com/pin/123/'},style:{},parentElement:{querySelector:()=>null,append:n=>notes.push(n)}};
+ const root={CoBridesAuth:{read:()=>identity,current:async()=>identity},addEventListener(){}};
+ const c=vm.createContext({window:root,CoBridesAuth:root.CoBridesAuth,document:{documentElement:{},addEventListener(){},querySelectorAll:()=>[image],createElement:()=>({})},MutationObserver:class{constructor(fn){scan=fn}observe(){}},queueMicrotask,AbortSignal,URL,fetch:async(url)=>{calls.push(url);return new Response(JSON.stringify({error:'Provider unavailable'}),{status:503});}});
+ vm.runInContext(fs.readFileSync('import-security.js','utf8'),c);scan();for(let i=0;i<4;i++)await new Promise(resolve=>setImmediate(resolve));scan();await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(calls.length,1);assert.equal(image.dataset.cbImportError,'true');assert.equal(image.dataset.vsSource,'https://www.pinterest.com/pin/123/');assert.match(notes[0].textContent,/Open inspiration/);
+});
