@@ -2,7 +2,7 @@
 -- Validates future project details and financial writes. Safe to run again.
 begin;
 create or replace function public.cb_project_details(p_details jsonb) returns jsonb language plpgsql set search_path='' as $$
-declare result jsonb; value text; entry jsonb; clean_phases jsonb; phase_name text;
+declare result jsonb; value text; entry jsonb; clean_phases jsonb; phase_name text; clean_dates jsonb;
 begin
  if jsonb_typeof(p_details)<>'object' or octet_length(p_details::text)>20000 then raise exception 'Invalid project details'; end if;
  select coalesce(jsonb_object_agg(key,val),'{}') into result from jsonb_each(p_details) x(key,val)
@@ -29,7 +29,9 @@ begin
  end if;
  if result ? 'candidateDates' then
   if jsonb_typeof(result->'candidateDates')<>'array' then raise exception 'Candidate dates must be a list';end if;
-  for value in select jsonb_array_elements_text(result->'candidateDates') loop if value !~ '^\d{4}-\d{2}-\d{2}$' then raise exception 'Use valid candidate dates';end if;perform value::date;end loop;
+  clean_dates:='[]'::jsonb;
+  for value in select jsonb_array_elements_text(result->'candidateDates') loop if value !~ '^\d{4}-\d{2}-\d{2}$' then raise exception 'Use valid candidate dates';end if;perform value::date;if not clean_dates @> jsonb_build_array(value) then clean_dates:=clean_dates||jsonb_build_array(value);end if;end loop;
+  result:=jsonb_set(result,'{candidateDates}',clean_dates);
  end if;
  if length(coalesce(result->>'location',''))>300 then raise exception 'Location is too long';end if;
  return result;
