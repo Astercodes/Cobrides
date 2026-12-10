@@ -35,3 +35,5 @@ test('repeated identical photo submissions share one verified upload',async()=>{
  const results=await Promise.all(Array.from({length:10},()=>a.files.upload(blob,'cb-inspiration')));
  assert.equal(new Set(results).size,1);assert.equal(a.calls.filter(c=>c.options?.method==='POST').length,1);
 });
+
+test('server-committed upload with lost response retries into one verified object',async()=>{const a=setup();a.setUploadHook(async()=>{throw Error('QA response lost after commit');});const url=await a.files.upload(new Blob(['one canonical QA upload'],{type:'text/plain'}));assert.equal(a.objects.size,1);assert.equal(a.calls.filter(c=>c.options?.method==='POST').length,2);assert.match(a.files.dehydrate(url),/^cb-file:v1:cb-documents\/owner\//);});
