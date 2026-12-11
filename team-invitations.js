@@ -38,3 +38,8 @@ async function tiCreateInvitation(form,remote,data,transfer){
  try{return wpValue(await wpRequest('/rest/v1/cb_invites',payload));}
  catch(error){const rows=await wpRequest('/rest/v1/cb_invites?select=*&id=eq.'+encodeURIComponent(payload.id));const old=rows[0];if(old&&old.project_id===payload.project_id&&old.email===email&&old.role===role&&old.transfer_ownership===transfer&&tiStatus(old)==='Pending')return old;throw error;}
 }
+
+async function tiCopyInvitation(link){
+ try{await navigator.clipboard.writeText(link);toast('Invitation link copied.');return true;}
+ catch{const status=document.querySelector('#wp-status');if(status){status.innerHTML='<label class="field">Copy this invitation link<input readonly aria-label="Invitation link" value="'+escapeHTML(link)+'"></label><p>Select the link and copy it using your browser.</p>';status.querySelector('input')?.focus();status.querySelector('input')?.select();}else toast('Open Share invitation to copy the link.');return false;}
+}

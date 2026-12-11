@@ -31,6 +31,7 @@ test('direct invitation email permissions and delivery',{skip:!process.env.CB_PG
  const record=async(id,email,kind,time='2026-10-23T12:00:00Z',token=secret)=>q("select public.cb_record_planning_delivery($1,$2,$3,$4,$5)",[token,id,email,kind,time]);
 
  await db.exec('reset role');const inviteSQL=fs.readFileSync('supabase/invitation-email.sql','utf8');await db.exec(inviteSQL);await db.exec(inviteSQL);await db.exec(fs.readFileSync('supabase/collaboration-access.sql','utf8'));await db.exec(fs.readFileSync('supabase/collaboration-access.sql','utf8'));
+ for(const file of ['team-invitation-validation','team-access-reliability'])await db.exec(fs.readFileSync('supabase/'+file+'.sql','utf8'));
  let invite;
  await t.test('only verified wedding managers can request email; private jobs stay private',async()=>{
   await as(0);invite=await one("insert into public.cb_invites(project_id,email,role,created_by) values($1,'other@example.com','friend',$2) returning *",[project.id,ids[0]]);
@@ -43,7 +44,7 @@ test('direct invitation email permissions and delivery',{skip:!process.env.CB_PG
   await q("insert into net._http_response values($1,200,'{\"id\":\"invite-provider\"}',false,null)",[mail.id]);await q('select public.cb_process_invitation_email()');await record('msg_invite_delivered','invite-provider','email.delivered');await as(0);let status=(await one('select public.cb_invitation_email_status($1) result',[invite.id])).result;assert.equal(status.state,'accepted');assert.equal(status.delivery,'email.delivered');
  });
  await t.test('hard bounces prevent sending more invitations to the rejected address',async()=>{
-  await record('msg_invite_bounce','invite-provider','email.bounced');await as(0);let next=await one("insert into public.cb_invites(project_id,email,role,created_by) values($1,'other@example.com','friend',$2) returning *",[project.id,ids[0]]);await assert.rejects(q('select public.cb_send_invitation_email($1)',[next.id]),/unavailable for this address/);
+  await record('msg_invite_bounce','invite-provider','email.bounced');await as(0);await q('select public.cb_revoke_invite($1)',[invite.id]);let next=await one("insert into public.cb_invites(project_id,email,role,created_by) values($1,'other@example.com','friend',$2) returning *",[project.id,ids[0]]);await assert.rejects(q('select public.cb_send_invitation_email($1)',[next.id]),/unavailable for this address/);
  });
  await t.test('revocation cancels queued delivery without submitting to the provider',async()=>{
   await as(0);let revoked=await one("insert into public.cb_invites(project_id,email,role,created_by) values($1,'revoked@example.com','friend',$2) returning *",[project.id,ids[0]]);await q('select public.cb_send_invitation_email($1)',[revoked.id]);await q('select public.cb_revoke_invite($1)',[revoked.id]);await db.exec('reset role');let before=(await one('select count(*)::int n from net.test_requests')).n;await q('select public.cb_process_invitation_email()');assert.equal((await one('select state from public.cb_invitation_email_jobs where invite_id=$1',[revoked.id])).state,'cancelled');assert.equal((await one('select count(*)::int n from net.test_requests')).n,before);
