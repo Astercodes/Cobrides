@@ -26,7 +26,7 @@ function tiShowEmailStatus(id,result){document.querySelectorAll('[data-ti-email-
 
 async function tiLoadEmailStatuses(){const ids=[...new Set([...document.querySelectorAll('[data-ti-email]')].map(b=>b.dataset.tiEmail))];await Promise.all(ids.map(async id=>{try{const result=await wpRequest('/rest/v1/rpc/cb_invitation_email_status',{p_invite:id});tiShowEmailStatus(id,result);}catch{}}));}
 
-document.addEventListener('click',async event=>{const button=event.target.closest('[data-ti-email]');if(!button)return;button.disabled=true;const id=button.dataset.tiEmail;try{const result=await wpRequest('/rest/v1/rpc/cb_send_invitation_email',{p_invite:id});tiShowEmailStatus(id,result);let checks=0;const timer=setInterval(async()=>{if(++checks>24||!button.isConnected){clearInterval(timer);return;}try{const status=await wpRequest('/rest/v1/rpc/cb_invitation_email_status',{p_invite:id});tiShowEmailStatus(id,status);if((status.delivery&&status.delivery!=='email.delivery_delayed')||['failed','cancelled','uncertain'].includes(status.state))clearInterval(timer);}catch{clearInterval(timer);}},10000);}catch(error){button.disabled=false;toast(error.message||'Email could not be requested. Try again.');}});
+document.addEventListener('click',async event=>{const button=event.target.closest('[data-ti-email]');if(!button)return;button.disabled=true;const id=button.dataset.tiEmail;try{const result=await wpRequest('/rest/v1/rpc/cb_send_invitation_email',{p_invite:id});tiShowEmailStatus(id,result);let checks=0;const timer=setInterval(async()=>{if(++checks>24||!button.isConnected){clearInterval(timer);return;}try{const status=await wpRequest('/rest/v1/rpc/cb_invitation_email_status',{p_invite:id});tiShowEmailStatus(id,status);if((status.delivery&&status.delivery!=='email.delivery_delayed')||['failed','cancelled','uncertain'].includes(status.state))clearInterval(timer);}catch{clearInterval(timer);}},10000);}catch(error){try{const current=await wpRequest('/rest/v1/rpc/cb_invitation_email_status',{p_invite:id});if(current.state&&current.state!=='not_sent'){tiShowEmailStatus(id,current);return;}}catch{}tiShowEmailFailure(id,error);}});
 
 
 async function tiCreateInvitation(form,remote,data,transfer){
@@ -42,4 +42,10 @@ async function tiCreateInvitation(form,remote,data,transfer){
 async function tiCopyInvitation(link){
  try{await navigator.clipboard.writeText(link);toast('Invitation link copied.');return true;}
  catch{const status=document.querySelector('#wp-status');if(status){status.innerHTML='<label class="field">Copy this invitation link<input readonly aria-label="Invitation link" value="'+escapeHTML(link)+'"></label><p>Select the link and copy it using your browser.</p>';status.querySelector('input')?.focus();status.querySelector('input')?.select();}else toast('Open Share invitation to copy the link.');return false;}
+}
+
+function tiShowEmailFailure(id,error){
+ const message='Email request could not be confirmed. '+String(error?.message||'Try again or copy the invitation link.');
+ document.querySelectorAll('[data-ti-email-status]').forEach(node=>{if(node.dataset.tiEmailStatus===id)node.textContent=message;});
+ document.querySelectorAll('[data-ti-email]').forEach(button=>{if(button.dataset.tiEmail===id){button.disabled=false;button.textContent='Retry email';}});
 }
