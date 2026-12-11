@@ -48,7 +48,7 @@
       if(visiting.has(task.id))return {date:task.due||'',conflict:true};
       visiting.add(task.id);
       let event=events.find(e=>e.id===task.eventId);
-      if(event?.scheduleMode==='Relative')event={...event,date:(overrideDate||project.date)?addDays(overrideDate||project.date,event.daysOffset||0):''};
+      if(event?.scheduleMode==='Relative'&&!['Complete','Completed'].includes(event.status))event={...event,date:(overrideDate||project.date)?addDays(overrideDate||project.date,event.daysOffset||0):''};
       const anchor=task.anchor==='Event'?event?.date:(overrideDate||project.date);
       const automatic=task.scheduleMode==='Relative';
       let date=automatic?(anchor?addDays(anchor,-Number(task.daysBefore||0)):''):(task.due||'');
