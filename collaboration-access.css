@@ -3,3 +3,4 @@
 
 .ca-workspace,.ca-section-title,.ca-dialog{font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
 .ca-person h2,.ca-person h3{overflow-wrap:anywhere}.ca-responsibility{white-space:pre-line}
+.ca-dialog header>.button{flex-shrink:0;white-space:nowrap}
