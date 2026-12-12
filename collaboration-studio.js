@@ -2,7 +2,7 @@
 let decisionStudioFilter='All',decisionStudioQuery='';
 function collaborationPrimary(action,label,value=''){return cbutton(action,label,value).replace('class="button"','class="button primary"');}
 function collaborationInitials(name){return String(name||'?').replace(/\s*\(you\)/i,'').split('·')[0].trim().split(/\s+/).filter(w=>/[a-z0-9]/i.test(w)).slice(0,2).map(w=>w[0]).join('');}
-function collaborationTasksFor(c){return projectTasks().filter(t=>t.stakeholderId===c.id||c.isBride&&t.stakeholderId==='self'||(!t.stakeholderId&&t.owner===c.name));}
+function collaborationTasksFor(c){const uniqueName=collabContacts().filter(person=>person.name===c.name).length===1;return projectTasks().filter(t=>t.stakeholderId===c.id||c.isBride&&t.stakeholderId==='self'||(!t.stakeholderId&&uniqueName&&t.owner===c.name));}
 function collaborationSummary(metrics){return `<div class="cs-summary">${metrics.map(([value,label])=>`<div><strong>${value}</strong><span>${label}</span></div>`).join('')}</div>`;}
 function collaborationPeopleStudio(){
   const all=collabContacts(),people=all.filter(c=>(stakeholderFilter==='All'||c.role===stakeholderFilter)&&[c.name,c.role,c.relationship,c.contact,c.responsibilities].join(' ').toLowerCase().includes(stakeholderQuery.toLowerCase())),roles=[...new Set(all.map(c=>c.role))];

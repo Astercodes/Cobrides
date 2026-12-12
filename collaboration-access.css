@@ -2,3 +2,4 @@
 @media(max-width:700px){.ca-toolbar{align-items:flex-start;flex-direction:column}.ca-people,.ca-roles{grid-template-columns:1fr}.ca-person{flex-wrap:wrap;padding:18px}.ca-person>.button{margin-left:auto}.ca-dialog{padding:20px}.ca-dialog .form-grid{grid-template-columns:1fr}.ca-dialog input,.ca-dialog select,.ca-dialog textarea{font-size:16px}.ca-role li{font-size:11px}}
 
 .ca-workspace,.ca-section-title,.ca-dialog{font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+.ca-person h2,.ca-person h3{overflow-wrap:anywhere}.ca-responsibility{white-space:pre-line}
