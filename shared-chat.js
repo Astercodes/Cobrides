@@ -56,5 +56,6 @@ window.CoBridesChat={mount};
 if(typeof communicationPage==='function'){
  const personalPage=communicationPage;let personalMode=false;document.addEventListener('click',event=>{if(event.target.closest('[data-sc-personal]')){personalMode=!personalMode;render();}});
  communicationPage=function(){if(activeProject().sample)return personalPage();const local=activeProject(),hasNotes=collabChannels().length>0,toggle=hasNotes?'<button type="button" class="sc-button" data-sc-personal>'+(personalMode?'Team conversations':'Personal conversation notes')+'</button>':'';if(personalMode&&hasNotes)return toggle+personalPage();const id='shared-chat-'+crypto.randomUUID();setTimeout(()=>{const root=document.getElementById(id);if(root)mount(root,async()=>{const project=await wpEnsure(local.id);return {project:project.id,user:CoBridesIdentity.user,request:(path,body,session)=>CoBridesAuth.request(path,body,session)};});},0);return heading('Your conversations. In context.','Your people, plans and celebrations. Together.')+projectBar()+toggle+`<div id="${id}"></div>`;};
+ if(location.hash==='#communication'&&typeof render==='function')render();
 }
 })();
