@@ -1,5 +1,33 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('collaboration-access.js','utf8');
+test('SD-077 stakeholder reset removes cached contacts and drafts and fences pending responses',async()=>{
+ let release,removed=0,cleared=0;
+ const host={isConnected:true,innerHTML:'PRIVATE',caRenderedSignature:'PRIVATE',replaceChildren(){this.innerHTML='';cleared++;}};
+ const dialog={remove(){removed++;}};
+ const c=vm.createContext({window:{},document:{querySelector:()=>dialog,querySelectorAll:()=>[host],getElementById:()=>host},caVersion:1,caData:{people:[{title:'PRIVATE'}]},caPrivate:true,CoBridesIdentity:{user:{id:'owner'}},activeProject:()=>({id:'local'}),wpEnsure:()=>new Promise(r=>release=r),wpRequest:async path=>path.endsWith('cb_collab_context')?{}:[],wpTeamMembers:async()=>[],caPeopleMarkup:()=>'<p>PRIVATE</p>',escapeHTML:String});
+ vm.runInContext(source.split('\n').find(x=>x.startsWith('window.CobrideyStakeholders=')),c);
+ vm.runInContext(source.split('\n').find(x=>x.startsWith('async function caLoad(')),c);
+ const pending=c.caLoad('people','host',1);c.window.CobrideyStakeholders.reset();c.CoBridesIdentity.user={id:'other'};release({id:'remote'});await pending;
+ assert.equal(c.caData,null);assert.equal(c.caPrivate,false);assert.equal(c.caVersion,2);assert.equal(removed,2);assert.equal(cleared,1);assert.equal(host.innerHTML,'');assert.equal(host.caRenderedSignature,'');
+});
+test('SD-077 actual authentication sign-out and replacement invoke stakeholder reset',async()=>{
+ const sessions=new Map(),shared=new Map();let resets=0;const c=vm.createContext({window:{addEventListener(){},CobrideyStakeholders:{reset(){resets++;}}},CoBridesAuthCore:require('./auth-core.js'),sessionStorage:{getItem:k=>sessions.get(k)||null,setItem:(k,v)=>sessions.set(k,v),removeItem:k=>sessions.delete(k)},localStorage:{getItem:k=>shared.get(k)||null,setItem:(k,v)=>shared.set(k,v)},AbortSignal,location:{pathname:'/journey.html'},fetch:async url=>({ok:true,status:200,json:async()=>url==='/api/workspace-config'?{configured:true,url:'https://test.example',key:'synthetic'}:{signedOut:true}})});
+ vm.runInContext(fs.readFileSync('auth-client.js','utf8'),c);const auth=c.window.CoBridesAuth;auth.store({access_token:'one',user:{id:'one'}});auth.store({access_token:'two',user:{id:'two'}});assert.equal(resets,1);await auth.signOut();assert.equal(resets,2);assert.equal(auth.read(),null);
+});
+test('SD-075 all shared editor fields, personal profile and conversation-name consumers escape markup',()=>{
+ const payload='</textarea><script>window.QA=1</script><img src=x onerror=QA=1><svg onload=QA=1>"\'';
+ const app=fs.readFileSync('app.js','utf8'),studio=fs.readFileSync('collaboration-studio.js','utf8'),collaboration=fs.readFileSync('collaboration.js','utf8');
+ const person={id:'safe-id',name:payload,contact:payload,role:payload,relationship:payload,responsibilities:payload,authority:payload,accessStatus:payload,eventIds:['event'],commitments:[{id:'commitment',title:payload,kind:payload}],roleId:'role'};
+ let editor='',profile='';const dialog={open:false,set innerHTML(html){profile=html},showModal(){this.open=true}};
+ const c=vm.createContext({caData:{people:[{id:'safe-id',title:payload,email:payload,phone:payload,relationship:payload,responsibilities:payload,revision:1}]},crypto:{randomUUID:()=> 'synthetic'},collabContacts:()=>[person],caDialog:(_,html)=>editor=html,state:{collaborationRoles:[{id:'role',name:payload}]},eventTitle:()=>payload,money:String,formatDate:String,cbutton:()=>'',collaborationInitials:()=>payload,collaborationTasksFor:()=>[{title:payload,status:payload}],collabChannels:()=>[{id:'channel',title:payload,memberIds:['safe-id']}],$:()=>dialog,personName:()=>payload,messageAttachments:()=>''});
+ vm.runInContext(app.split('\n').find(x=>x.startsWith('const escapeHTML='))+'\n'+app.split('\n').find(x=>x.startsWith('function field(')),c);
+ vm.runInContext(source.split('\n').find(x=>x.startsWith('function caContactEditor(')),c);c.caContactEditor('safe-id');
+ vm.runInContext(studio.split('\n').find(x=>x.startsWith('function collaborationPersonProfile(')),c);
+ const start=studio.indexOf('function collaborationShowPerson(');vm.runInContext(studio.slice(start,studio.indexOf('function collaborationRolesStudio(',start)),c);c.collaborationShowPerson('safe-id');
+ vm.runInContext(collaboration.split('\n').find(x=>x.startsWith('function messageMarkup(')),c);const message=c.messageMarkup({id:'message',authorId:'safe-id',at:'2026-12-17T12:00:00Z',text:'Safe',attachments:[]},{memberIds:['safe-id']});
+ for(const [label,html]of [['editor',editor],['profile',profile],['message',message]]){assert(!/<script|<img src=x|<svg|onerror=QA=1>/i.test(html),label);assert(html.includes('&lt;script&gt;'),label);}
+ assert(editor.includes('type="email"'));assert(editor.includes('name="phone"'));assert(editor.includes('name="responsibilities"'));
+});
 test('directory ignores late success and failure after account or project changes',async()=>{
  for(const change of ['account','project'])for(const failure of [false,true]){
   let resolve,reject;const host={isConnected:true,innerHTML:'unchanged'};
