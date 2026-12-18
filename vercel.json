@@ -7,8 +7,14 @@
     {
       "source": "/.well-known/assetlinks.json",
       "headers": [
-        { "key": "Content-Type", "value": "application/json" },
-        { "key": "Cache-Control", "value": "public, max-age=300" }
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        }
       ]
     },
     {
@@ -47,7 +53,7 @@
     "api/board-import.js": {
       "maxDuration": 60
     },
-    "api/chat-file-inspection.js": {
+    "api/account-context.js": {
       "maxDuration": 60,
       "includeFiles": "lib/chat-file-inspector.js"
     }
