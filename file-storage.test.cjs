@@ -1,4 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{webcrypto}=require('node:crypto');
+test('executable filenames and executable bytes disguised as supported documents are rejected before upload',async()=>{
+ const a=setup(),dos=new Uint8Array(64);dos[0]=0x4d;dos[1]=0x5a;
+ await assert.rejects(a.files.upload(new Blob([dos],{type:'application/pdf'}),'cb-documents','Wedding plan.pdf'),/executable|supported/i);
+ await assert.rejects(a.files.upload(new Blob(['harmless QA test'],{type:'text/plain'}),'cb-documents','Wedding notes.cmd'),/executable|supported/i);
+ const named=new Blob(['harmless QA test'],{type:'text/plain'});Object.defineProperty(named,'name',{value:'hidden.cmd'});await assert.rejects(a.files.upload(named),/executable|supported/i);
+ assert.equal(a.objects.size,0);
+});
 function setup(){const objects=new Map(),calls=[];let user='owner',failures=0,corrupt=false,credentials=0,onUpload=async()=>{};
  const node=()=>({style:{},setAttribute(){},textContent:'',hidden:false});
  const A={current:async()=>{credentials++;return user?{user:{id:user},access_token:'verified-token'}:null;},config:async()=>({url:'https://project.supabase.co',key:'publishable'}),request:async(path,body)=>{calls.push({path,body});if(body?.paths)return body.paths.map(p=>({path:p,signedURL:'/object/sign/'+path.split('/').pop()+'/'+p+'?token=temporary'}));return {signedURL:path.replace('/storage/v1/object/sign/','/object/sign/')+'?token=temporary'};}};
