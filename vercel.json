@@ -46,6 +46,10 @@
     },
     "api/board-import.js": {
       "maxDuration": 60
+    },
+    "api/chat-file-inspection.js": {
+      "maxDuration": 60,
+      "includeFiles": "lib/chat-file-inspector.js"
     }
   },
   "rewrites": [
