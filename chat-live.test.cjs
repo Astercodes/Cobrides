@@ -10,3 +10,15 @@ test('obsolete heartbeat cannot send an old token into a reconnected socket',asy
  vm.runInContext(fs.readFileSync('chat-live.js','utf8'),c);const off=window.CoBridesChatLive.subscribe(s=>states.push(s));await new Promise(r=>setImmediate(r));sockets[0].open();hold=true;const pending=intervals[0]();hold=false;events.online();await new Promise(r=>setImmediate(r));sockets[1].open();deferred({user:{id:'owner'},access_token:'obsolete'});await pending;
  assert(!sockets[1].sent.some(m=>m.payload.access_token==='obsolete'),'stale heartbeat must not mutate replacement connection');off();
 });
+
+test('CH-103 account change stops socket and stale events cannot notify the next account',async()=>{
+ const sockets=[],intervals=[],events={},states=[];let session={user:{id:'owner'},access_token:'owner-token'};
+ class Socket{constructor(){this.readyState=0;this.sent=[];sockets.push(this);}send(s){this.sent.push(JSON.parse(s));}close(){this.readyState=3;this.onclose?.();}open(){this.readyState=1;this.onopen();}}
+ const c=vm.createContext({window:{addEventListener:(n,f)=>events[n]=f},CoBridesAuth:{current:async()=>session,config:async()=>({url:'https://qa.invalid',key:'public',configured:true})},WebSocket:Socket,URL,URLSearchParams,setTimeout:()=>1,clearTimeout(){},setInterval:f=>(intervals.push(f),intervals.length),clearInterval(){}});
+ vm.runInContext(fs.readFileSync('chat-live.js','utf8'),c);const off=c.window.CoBridesChatLive.subscribe(s=>states.push(s));await new Promise(r=>setImmediate(r));sockets[0].open();const oldMessage=sockets[0].onmessage;session={user:{id:'next-account'},access_token:'next-token'};await intervals[0]();assert.equal(sockets[0].readyState,3);assert(states.includes('signed-out'));const before=states.length;oldMessage({data:JSON.stringify({event:'postgres_changes',payload:{}})});assert.equal(states.length,before);assert(!sockets[0].sent.some(s=>s.payload?.access_token==='next-token'));off();
+});
+test('CH-103 unsubscribing during session lookup cannot open an abandoned socket',async()=>{
+ let resolve,constructed=0;class Socket{constructor(){constructed++;}}
+ const c=vm.createContext({window:{addEventListener(){}},CoBridesAuth:{current:()=>new Promise(r=>resolve=r),config:async()=>({configured:true,url:'https://qa.invalid',key:'public'})},WebSocket:Socket,URL,URLSearchParams,setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){}});
+ vm.runInContext(fs.readFileSync('chat-live.js','utf8'),c);const off=c.window.CoBridesChatLive.subscribe(()=>{});off();resolve({user:{id:'owner'},access_token:'old'});await new Promise(r=>setImmediate(r));assert.equal(constructed,0);
+});
