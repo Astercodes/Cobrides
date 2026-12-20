@@ -8,7 +8,7 @@ begin
  perform 1 from public.cb_projects where id=p_project for update;
  if not public.cb_project_access(p_project,'owner') then raise exception 'Only the owner can change access roles' using errcode='42501';end if;
  if p_revision is null or p_revision<0 or (p_id is not null and p_revision=0) then raise exception 'Access role changed. Reload before saving.' using errcode='PT409';end if;
- p_title:=btrim(coalesce(p_title,''));
+ p_title:=btrim(coalesce(p_title,''),E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279));
  if length(p_title) not between 1 and 100 then raise exception 'Enter a role name up to 100 characters';end if;
  if p_grants is null or not p_grants <@ array['planning.write','events.read','finance.read','team.invite']::text[] or array_position(p_grants,null) is not null then raise exception 'Choose supported permissions';end if;
  select coalesce(array_agg(distinct scope order by scope),'{}'::text[]) into p_grants from unnest(p_grants) scope;

@@ -59,5 +59,11 @@ test('direct invitation email permissions and delivery',{skip:!process.env.CB_PG
  await t.test('expired custom access cancels a previously queued invitation email',async()=>{
  await db.exec('reset role');await q("insert into public.cb_members(project_id,user_id,role) values($1,$2,'planner') on conflict do nothing",[project.id,ids[1]]);await as(1);const pending=await one("insert into public.cb_invites(project_id,email,role,created_by) values($1,'no-access@example.com','friend',$2) returning *",[project.id,ids[1]]);await q('select public.cb_send_invitation_email($1)',[pending.id]);await as(0);await q("select * from public.cb_assign_collab_role($1,$2,null,now()-interval '1 minute',0)",[project.id,ids[1]]);await db.exec('reset role');await q('select public.cb_process_invitation_email()');assert.equal((await one('select state from public.cb_invitation_email_jobs where invite_id=$1',[pending.id])).state,'cancelled');
  });
+ await t.test('RA-059 removing invitation scope cancels queued mail while membership remains active',async()=>{
+  await as(0);let access=await one('select * from public.cb_collab_access where project_id=$1 and user_id=$2',[project.id,ids[1]]);access=await one('select * from public.cb_assign_collab_role($1,$2,null,null,$3)',[project.id,ids[1],access.revision]);
+  await as(1);const pending=await one("insert into public.cb_invites(project_id,email,role,created_by) values($1,'scope-restricted@example.com','friend',$2) returning *",[project.id,ids[1]]);await q('select public.cb_send_invitation_email($1)',[pending.id]);
+  await as(0);const role=await one("select * from public.cb_save_collab_role($1,null,0,'No invitation management',array[]::text[])",[project.id]);await q('select * from public.cb_assign_collab_role($1,$2,$3,null,$4)',[project.id,ids[1],role.id,access.revision]);await as(1);assert.equal((await one('select public.cb_member($1) v',[project.id])).v,true);assert.equal((await one("select public.cb_project_access($1,'invite') v",[project.id])).v,false);
+  await db.exec('reset role');await q('select public.cb_process_invitation_email()');const job=await one('select state,request_id from public.cb_invitation_email_jobs where invite_id=$1',[pending.id]);assert.equal(job.state,'cancelled');assert.equal(job.request_id,null);
+ });
  }finally{await db.close();}
 });
