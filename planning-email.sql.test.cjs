@@ -70,6 +70,10 @@ test('planning email opt-in queue and safe delivery',{skip:!process.env.CB_PGLIT
   await q('update public.cb_planning_preferences set time_zone=$1 where user_id=$2',[zone,ids[2]]);
   await q("update public.cb_planning_email_jobs set local_day=(now() at time zone $1)::date where user_id=$2",[zone,ids[2]]);
  });
+ await t.test('RA-070 expiring membership suppresses a queued summary and its notification inbox before provider submission',async()=>{
+  await as(0);await q("select * from public.cb_assign_collab_role($1,$2,null,now()-interval '1 minute',0)",[project.id,ids[2]]);
+  await db.exec('reset role');await q("update public.cb_planning_email_jobs set state='queued',next_attempt_at=now(),last_attempt_at=null,first_attempt_at=null,payload=null where user_id=$1",[ids[2]]);const before=(await q('select * from net.test_requests')).rows.length;await q('select public.cb_process_planning_email()');assert.equal((await q('select * from net.test_requests')).rows.length,before);assert.equal((await one('select state from public.cb_planning_email_jobs where user_id=$1',[ids[2]])).state,'cancelled');await as(2);const inbox=(await one('select public.cb_planning_inbox() v')).v;assert.equal(inbox.items.length,0);
+ });
  await t.test('revoked project access cancels a queued summary before any external send',async()=>{
   await as(0);await q('select public.cb_remove_member($1,$2)',[project.id,ids[2]]);
   await db.exec('reset role');const before=(await q('select * from net.test_requests')).rows.length;await q('select public.cb_process_planning_email()');
