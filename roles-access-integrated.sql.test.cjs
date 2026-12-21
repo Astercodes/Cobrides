@@ -77,4 +77,9 @@ await t.test('RA-072 a rescheduling preview cannot commit after planning scope i
  const preview=(await one("select public.cb_preview_shared_schedule($1,'2027-07-01') v",[project.id])).v;assert(preview.preview_id);await as(0);const narrow=await one("select * from public.cb_save_collab_role($1,null,0,'Schedule viewer only',array['events.read'])",[project.id]);access=await one('select * from public.cb_assign_collab_role($1,$2,$3,null,$4)',[project.id,ids[1],narrow.id,access.revision]);await as(1);
  await assert.rejects(q('select public.cb_apply_shared_schedule($1)',[preview.preview_id]),/access denied/i);await assert.rejects(q("select * from public.cb_save_shared_task($1,'after:narrowing',0,'Blocked edit','planner@example.com',null,'task','')",[project.id]),/access denied/i);await as(0);assert.equal((await one('select details from public.cb_projects where id=$1',[project.id])).details.date,'2027-06-20');
 });
+
+await t.test('DA-026 DA-080 quoting and unanimous approval do not create expenses, payments, bookings or purchases',async()=>{
+ const tables=['cb_shared_expenses','cb_shared_payments','cb_vendor_bookings','cb_shopping_items'],counts=async()=>{await db.exec('reset role');const result={};for(const table of tables)result[table]=(await one('select count(*)::int n from public.'+table)).n;await as(0);return result;},before=await counts();
+ const proposal=(await one("select public.cb_save_decision($1,null,gen_random_uuid(),0,'Priced venue choice','Review only',$2,$3,'NGN',null) v",[project.id,[{id:'a',title:'Garden',amount:50000},{id:'b',title:'Hall',amount:60000}],[ids[0],ids[1]]])).v;await q("select public.cb_respond_decision($1,1,'a',true)",[proposal.id]);await as(1);const approved=(await one("select public.cb_respond_decision($1,1,'a',true) v",[proposal.id])).v;assert.equal(approved.status,'Approved');assert.deepEqual(await counts(),before);
+});
 }finally{await db.close();}});
