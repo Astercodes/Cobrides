@@ -1,0 +1,6 @@
+const test=require('node:test'),assert=require('node:assert/strict'),F=require('./finance-core.js');
+const fixture=()=>({projects:[{id:'p',budget:100}],expenses:[{id:'e',projectId:'p',status:'Booked',originalAmount:.01,estimateNative:.01,rateToBase:1,eventIds:['a','b','c']}],obligations:[],financeTransactions:[{id:'t',projectId:'p',expenseId:'e',kind:'Payment',amount:.01}]});
+const cents=(rows,key)=>rows.reduce((n,r)=>n+Math.round(r[key]*100),0);
+test('event allocations preserve every cent across all four metrics',()=>{const s=fixture(),rows=F.allocation(s,'p','Event');for(const k of ['estimated','committed','actual','forecast'])assert.equal(cents(rows,k),1,k);});
+test('allocation removal and duplicate IDs do not lose or multiply cents',()=>{const s=fixture();s.expenses[0].eventIds=['a','a','b'];assert.equal(F.allocation(s,'p','Event').length,2);s.expenses[0].eventIds=['c'];assert.equal(cents(F.allocation(s,'p','Event'),'actual'),1);s.expenses[0].eventIds=[];assert.deepEqual(F.allocation(s,'p','Event').map(r=>r.id),['unassigned']);assert.equal(cents(F.allocation(s,'p','Event'),'actual'),1);});
+test('allocation remains stable when event selection order changes',()=>{const s=fixture(),before=F.allocation(s,'p','Event');s.expenses[0].eventIds.reverse();assert.deepEqual(F.allocation(s,'p','Event'),before);});
