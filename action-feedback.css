@@ -1,0 +1,6 @@
+.cb-action-pending{cursor:progress!important;opacity:.9!important}
+.cb-action-pending::after,.cb-inline-loader{content:"";display:inline-block;flex-shrink:0;box-sizing:border-box;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.15em;animation:cb-action-spin .7s linear infinite}
+.cb-action-pending::after{margin-inline-start:.55em}
+.cb-inline-loader{margin-inline-end:.55em}
+@keyframes cb-action-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.cb-action-pending::after,.cb-inline-loader{animation:none;border-style:dotted}}
