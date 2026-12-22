@@ -32,7 +32,7 @@ begin
  payload=jsonb_build_object('project',p_project,'id',p_id,'revision',p_revision,'source',p_contribution,'expense',p_expense,'amount',p_amount,'note',p_note,'release',p_release);
  if p_client is null then raise exception 'Save request ID required';end if;select * into prev from public.cb_support_allocation_writes where user_id=auth.uid() and client_id=p_client;
  if found then if prev.payload is distinct from payload then raise exception 'Save changed during retry' using errcode='PT409';end if;return prev.response;end if;
- if p_amount is null or p_amount::text in ('NaN','Infinity','-Infinity') or p_amount<=0 or p_amount>1000000000000 or p_amount<>round(p_amount,2) or p_release is null or length(btrim(coalesce(p_note,''))) not between 1 and 4000 then raise exception 'Enter a positive amount, review note and valid action';end if;
+ if p_amount is null or p_amount::text in ('NaN','Infinity','-Infinity') or p_amount<=0 or p_amount>1000000000000 or p_amount<>round(p_amount,2) or p_release is null or length(btrim(coalesce(p_note,''),E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279))) not between 1 and 4000 then raise exception 'Enter a positive amount, review note and valid action';end if;
  select * into c from public.cb_shared_contributions where id=p_contribution and project_id=p_project;select * into e from public.cb_shared_expenses where id=p_expense and project_id=p_project;
  if c.id is null or e.id is null then raise exception 'Choose a contribution and expense from this wedding';end if;
  if c.currency<>e.currency then raise exception 'Contribution and expense currencies must match';end if;
@@ -51,8 +51,8 @@ begin
   select coalesce(sum(x.amount),0) into assigned from public.cb_support_allocations x where x.expense_id=e.id and x.status='Active' and x.id is distinct from p_id;
   if assigned+p_amount>coalesce(e.settlement_total,e.agreed_total) then raise exception 'Assigned support exceeds this expense commitment';end if;
  end if;
- if p_id is null then insert into public.cb_support_allocations(project_id,contribution_id,expense_id,amount,note,created_by) values(p_project,c.id,e.id,p_amount,btrim(p_note),auth.uid()) returning * into a;
- else update public.cb_support_allocations set amount=case when p_release then amount else p_amount end,note=btrim(p_note),status=case when p_release then 'Released' else 'Active' end,revision=revision+1,updated_at=now() where id=a.id returning * into a;end if;
+ if p_id is null then insert into public.cb_support_allocations(project_id,contribution_id,expense_id,amount,note,created_by) values(p_project,c.id,e.id,p_amount,btrim(p_note,E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279)),auth.uid()) returning * into a;
+ else update public.cb_support_allocations set amount=case when p_release then amount else p_amount end,note=btrim(p_note,E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279)),status=case when p_release then 'Released' else 'Active' end,revision=revision+1,updated_at=now() where id=a.id returning * into a;end if;
  result=to_jsonb(a);insert into public.cb_support_allocation_versions values(a.id,a.revision,auth.uid(),result,now());insert into public.cb_support_allocation_writes values(auth.uid(),p_client,payload,result);
  insert into public.cb_project_activity(project_id,actor_id,action,changed_fields) values(p_project,auth.uid(),'Shared support assignment reviewed',array['finance']);return result;
 end;$$;
