@@ -25,7 +25,7 @@ function adapt(){timer=0;if(!document.body)return;observer?.disconnect();root.da
 function schedule(){if(!timer)timer=requestAnimationFrame(adapt);}
 function observe(){observer?.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','open']});}
 function setTheme(value){theme=value==='dark'?'dark':'light';root.dataset.cbChanging='';root.dataset.cbTheme=theme;try{localStorage.setItem(key,theme);}catch{}updateButtons();adapt();window.dispatchEvent(new CustomEvent('cobridey:appearance',{detail:{theme}}));}
-function start(){mount();observer=new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1)))schedule();});adapt();window.addEventListener('storage',e=>{if(e.key===key)setTheme(e.newValue);});window.addEventListener('pageshow',schedule);}
+function start(){mount();observer=new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1)))schedule();});adapt();window.addEventListener('storage',e=>{if(e.key===key)setTheme(e.newValue);});window.addEventListener('pageshow',schedule);window.addEventListener('resize',schedule,{passive:true});}
 window.CobrideyAppearance={set:setTheme,get:()=>theme};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

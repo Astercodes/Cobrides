@@ -22,6 +22,7 @@
  html[data-cb-theme=dark] body :is(.button.primary,button.primary,.action,.pn-primary){background:linear-gradient(115deg,#a73c18,#ae234f)!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
  html[data-cb-theme=dark] body :is(.button.primary,button.primary,.action,.pn-primary) *{color:#fff!important;-webkit-text-fill-color:#fff!important}
  html[data-cb-theme=dark] body :is(.cb-appearance-toggle,.region-trigger){background:#2d2536!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#6c5d79!important}
+ html[data-cb-theme=dark] body :is(.mobile-menu-button,.mobile-menu-close){background:#2d2536!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
  html[data-cb-theme=dark] body .cb-appearance-toggle *{color:#fff!important;-webkit-text-fill-color:#fff!important}
  html[data-cb-theme=dark] :is(#mobile-navigation,.sidebar,[data-participant] aside),html[data-cb-theme=dark] :is(#mobile-navigation,.sidebar,[data-participant] aside) *{color:#fff!important;-webkit-text-fill-color:#fff!important}
  html[data-cb-theme=dark] dialog::backdrop{background:#08050dbb!important}
