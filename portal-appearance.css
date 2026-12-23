@@ -1,5 +1,6 @@
 /* A scoped important layer wins over older portal finishing rules. */
 @layer cobrideyAppearance{
+ html[data-cb-portal][data-cb-changing] body,html[data-cb-portal][data-cb-changing] body *{transition:none!important}
  html[data-cb-theme=light]{color-scheme:light}
  html[data-cb-portal] .cb-appearance-toggle{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;min-width:40px;min-height:40px;flex:none;padding:8px 11px!important;border:1px solid #d5d2db!important;border-radius:12px!important;background:#fff!important;color:#16131b!important;font:600 12px/1.2 Outfit,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;cursor:pointer;order:2}
  html[data-cb-portal] .cb-appearance-toggle svg{width:19px;height:19px;flex:none}
@@ -33,5 +34,5 @@
  @media(max-width:650px){html[data-cb-portal] .cb-appearance-label{display:none!important}html[data-cb-portal] .cb-appearance-toggle{width:38px;min-width:38px;min-height:38px;padding:8px!important}html[data-cb-portal] body.workspace-app main>header{gap:7px!important}}
  @media(max-width:430px){html[data-cb-portal] body.workspace-app main>header{gap:5px!important;padding-inline:12px!important}html[data-cb-portal] .workspace-app .mobile-wordmark{font-size:0!important;gap:0!important}html[data-cb-portal] .workspace-app main>header .region-trigger{font-size:0!important;width:34px;min-width:34px;min-height:38px;padding:0!important}html[data-cb-portal] .workspace-app main>header .region-trigger:before{content:'◎';font:22px/1 sans-serif;color:inherit}}
  @media(prefers-reduced-motion:no-preference){html[data-cb-portal] .cb-appearance-toggle{transition:background-color .15s,border-color .15s}}
- @media print{html[data-cb-theme=dark] body{background:#fff!important;color:#17131d!important}html[data-cb-theme=dark] [data-cb-surface]{background:#fff!important;box-shadow:none!important}html[data-cb-theme=dark] [data-cb-ink]{color:#17131d!important;-webkit-text-fill-color:#17131d!important}.cb-appearance-toggle{display:none!important}}
+ @media print{html[data-cb-theme=dark] body{background:#fff!important;color:#17131d!important}html[data-cb-theme=dark] body [data-cb-surface]{background:#fff!important;box-shadow:none!important}html[data-cb-theme=dark] body [data-cb-ink]{color:#17131d!important;-webkit-text-fill-color:#17131d!important}html[data-cb-portal] .cb-appearance-toggle{display:none!important}}
 }
