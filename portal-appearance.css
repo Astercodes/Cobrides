@@ -1,0 +1,37 @@
+/* A scoped important layer wins over older portal finishing rules. */
+@layer cobrideyAppearance{
+ html[data-cb-theme=light]{color-scheme:light}
+ html[data-cb-portal] .cb-appearance-toggle{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;min-width:40px;min-height:40px;flex:none;padding:8px 11px!important;border:1px solid #d5d2db!important;border-radius:12px!important;background:#fff!important;color:#16131b!important;font:600 12px/1.2 Outfit,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;cursor:pointer;order:2}
+ html[data-cb-portal] .cb-appearance-toggle svg{width:19px;height:19px;flex:none}
+ html[data-cb-portal] .cb-appearance-toggle:focus-visible{outline:3px solid #c92671!important;outline-offset:3px}
+ html[data-cb-portal] body.workspace-app main>header .profile-button{order:4}
+ html[data-cb-portal] body>header{gap:12px;flex-wrap:wrap}
+ html[data-cb-portal] body>header .cb-appearance-toggle{margin-left:auto}
+ html[data-cb-theme=dark]{color-scheme:dark;background:#111016;--cb-ink:#f8f8fc!important;--cb-paper:#111016!important;--cb-line:#45404e!important;--cb-shadow:0 4px 20px #0003!important;--ink:#f8f8fc!important;--muted:#d7d3df!important;--line:#45404e!important;--paper:#1e1b25!important;--pink:#ff91bf!important;--teal:#70daca!important;--purple:#cfaff4!important}
+ html[data-cb-theme=dark] body{background:#111016!important;color:#f8f8fc!important}
+ html[data-cb-theme=dark] :is(main,#app,#sv-app){background-color:transparent!important}
+ html[data-cb-theme=dark] body :is(h1,h2,h3,h4,h5,h6,p,span,small,strong,b,em,i,label,a,summary,li,dt,dd,legend,time,td,th,div,section,article,form,header,footer,button,input,select,textarea,fieldset,dialog):not(:where([data-cb-paper],.dl-editor,.dl-document,.dl-paper,.dl-paper-mini,.gs-paper-thumb,.sn-collection-paper,#invitation-preview,.sn-proof,.stationery-preview,.wedding-preview,.wedding-site-preview,[contenteditable=true],.vs-collection-cover,.vr-color-story,.vr-color-chip,.vr-palette,.color-swatch,[data-color],[data-hex])):not(:where([data-cb-paper],.dl-editor,.dl-document,.dl-paper,.dl-paper-mini,.gs-paper-thumb,.sn-collection-paper,#invitation-preview,.sn-proof,.stationery-preview,.wedding-preview,.wedding-site-preview,[contenteditable=true],.vs-collection-cover,.vr-color-story,.vr-color-chip,.vr-palette,.color-swatch,[data-color],[data-hex]) *){color:inherit!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ html[data-cb-theme=dark] body :is(input,select,textarea,button,dialog,fieldset,th,td,article,section,details,[class*=card],[class*=panel],[class*=tabs]){border-color:#514958!important}
+ html[data-cb-theme=dark] body :is(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea,dialog){background:#211d29!important;color:#f8f8fc!important}
+ html[data-cb-theme=dark] body :is(input,textarea)::placeholder{color:#c7c1d0!important;opacity:1!important;-webkit-text-fill-color:#c7c1d0!important}
+ html[data-cb-theme=dark] body :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #ff9bc6!important;outline-offset:3px}
+ html[data-cb-theme=dark] body [data-cb-surface]{background-color:#211d29!important;background-image:none!important;box-shadow:0 3px 18px #0002!important}
+ html[data-cb-theme=dark] body [data-cb-ink=light]{color:#f8f8fc!important;-webkit-text-fill-color:#f8f8fc!important}
+ html[data-cb-theme=dark] body [data-cb-ink=dark]{color:#17131d!important;-webkit-text-fill-color:#17131d!important}
+ html[data-cb-theme=dark] body :is(.button.primary,button.primary,.action,.pn-primary){background:linear-gradient(115deg,#a73c18,#ae234f)!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+ html[data-cb-theme=dark] body :is(.button.primary,button.primary,.action,.pn-primary) *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+ html[data-cb-theme=dark] body :is(.cb-appearance-toggle,.region-trigger){background:#2d2536!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#6c5d79!important}
+ html[data-cb-theme=dark] body .cb-appearance-toggle *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+ html[data-cb-theme=dark] :is(#mobile-navigation,.sidebar,[data-participant] aside),html[data-cb-theme=dark] :is(#mobile-navigation,.sidebar,[data-participant] aside) *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+ html[data-cb-theme=dark] dialog::backdrop{background:#08050dbb!important}
+ html[data-cb-theme=dark] svg text{fill:#f8f8fc!important}
+ /* Design artifacts keep their true colors; changing appearance never recolors exports. */
+ html[data-cb-theme=dark] :is([data-cb-paper],.dl-editor,.dl-document,.dl-paper,.dl-paper-mini,.gs-paper-thumb,.sn-collection-paper,#invitation-preview,[contenteditable=true]){background:#fff;color:#17131d;color-scheme:light;--paper:#fff!important;--ink:#17131d!important;--muted:#39323e!important}
+ html[data-cb-theme=dark] :is(.sn-proof,.stationery-preview,.wedding-preview,.wedding-site-preview){color-scheme:light;--ink:#17131d!important;--muted:#39323e!important}
+ html[data-cb-theme=dark] :is(.vs-collection-cover,.vr-color-story,.vr-color-chip,.vr-palette,.color-swatch,[data-color],[data-hex]){color:#17131d!important}
+ html[data-cb-theme=dark] :is(.vs-collection-cover,.vr-color-story,.vr-color-chip,.vr-palette,.color-swatch,[data-color],[data-hex]) *{color:inherit!important;-webkit-text-fill-color:currentColor!important}
+ @media(max-width:650px){html[data-cb-portal] .cb-appearance-label{display:none!important}html[data-cb-portal] .cb-appearance-toggle{width:38px;min-width:38px;min-height:38px;padding:8px!important}html[data-cb-portal] body.workspace-app main>header{gap:7px!important}}
+ @media(max-width:430px){html[data-cb-portal] body.workspace-app main>header{gap:5px!important;padding-inline:12px!important}html[data-cb-portal] .workspace-app .mobile-wordmark{font-size:0!important;gap:0!important}html[data-cb-portal] .workspace-app main>header .region-trigger{font-size:0!important;width:34px;min-width:34px;min-height:38px;padding:0!important}html[data-cb-portal] .workspace-app main>header .region-trigger:before{content:'◎';font:22px/1 sans-serif;color:inherit}}
+ @media(prefers-reduced-motion:no-preference){html[data-cb-portal] .cb-appearance-toggle{transition:background-color .15s,border-color .15s}}
+ @media print{html[data-cb-theme=dark] body{background:#fff!important;color:#17131d!important}html[data-cb-theme=dark] [data-cb-surface]{background:#fff!important;box-shadow:none!important}html[data-cb-theme=dark] [data-cb-ink]{color:#17131d!important;-webkit-text-fill-color:#17131d!important}.cb-appearance-toggle{display:none!important}}
+}
