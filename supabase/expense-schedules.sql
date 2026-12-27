@@ -22,18 +22,18 @@ begin
  if e.reconciled then raise exception 'Reopen reconciliation before reviewing the schedule';end if;
  if exists(select 1 from public.cb_vendor_bookings where id=e.booking_id and status='Cancelled') then raise exception 'Cancelled bookings do not generate payment reminders';end if;
  if p_confirm is distinct from true then raise exception 'Confirm the revised payment dates with the vendor';end if;
- if length(btrim(coalesce(p_reason,''))) not between 1 and 4000 then raise exception 'Add a reason for the schedule review';end if;
+ if length(btrim(coalesce(p_reason,''),E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279))) not between 1 and 4000 then raise exception 'Add a reason for the schedule review';end if;
  if jsonb_typeof(p_schedule) is distinct from 'array' or octet_length(p_schedule::text)>20000 then raise exception 'Enter a valid payment schedule';end if;
  if jsonb_array_length(p_schedule)>12 then raise exception 'Use up to twelve payment deadlines';end if;
  for m in select value from jsonb_array_elements(p_schedule) loop
   if jsonb_typeof(m) is distinct from 'object' or m-array['id','title','amount','due']::text[]<>'{}' or jsonb_typeof(m->'id') is distinct from 'string' or coalesce(m->>'id','') !~ '^[A-Za-z0-9_-]{1,80}$' or m->>'id'=any(ids) then raise exception 'Each deadline needs a unique valid ID';end if;
-  if jsonb_typeof(m->'title') is distinct from 'string' or length(btrim(coalesce(m->>'title',''))) not between 1 and 120 or jsonb_typeof(m->'amount') is distinct from 'number' or jsonb_typeof(m->'due') is distinct from 'string' or coalesce(m->>'due','') !~ '^\d{4}-\d{2}-\d{2}$' then raise exception 'Each deadline needs a name, amount and date';end if;
+  if jsonb_typeof(m->'title') is distinct from 'string' or length(btrim(coalesce(m->>'title',''),E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279))) not between 1 and 120 or jsonb_typeof(m->'amount') is distinct from 'number' or jsonb_typeof(m->'due') is distinct from 'string' or coalesce(m->>'due','') !~ '^\d{4}-\d{2}-\d{2}$' then raise exception 'Each deadline needs a name, amount and date';end if;
   perform (m->>'due')::date;amount=(m->>'amount')::numeric;
   if amount<=0 or amount>1000000000000 or amount<>round(amount,2) then raise exception 'Deadline amounts must be positive with at most two decimals';end if;
   total=total+amount;ids=array_append(ids,m->>'id');
  end loop;
  if jsonb_array_length(p_schedule)>0 and total<>coalesce(e.settlement_total,e.agreed_total) then raise exception 'Payment deadlines must total the current commitment, including payments already made';end if;
- insert into public.cb_expense_schedule_changes(expense_id,previous_schedule,new_schedule,commitment_total,reason,revision,created_by) values(e.id,e.schedule,p_schedule,coalesce(e.settlement_total,e.agreed_total),btrim(p_reason),e.revision+1,auth.uid());
+ insert into public.cb_expense_schedule_changes(expense_id,previous_schedule,new_schedule,commitment_total,reason,revision,created_by) values(e.id,e.schedule,p_schedule,coalesce(e.settlement_total,e.agreed_total),btrim(p_reason,E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279)),e.revision+1,auth.uid());
  update public.cb_shared_expenses set schedule=p_schedule,schedule_total=coalesce(settlement_total,agreed_total),revision=revision+1,updated_at=now() where id=e.id returning * into e;
  insert into public.cb_shared_ledger_versions values(e.id,e.revision,auth.uid(),to_jsonb(e),now());result=to_jsonb(e);insert into public.cb_shared_ledger_writes values(auth.uid(),p_client,payload,result);
  insert into public.cb_project_activity(project_id,actor_id,action,changed_fields) values(pid,auth.uid(),'Shared payment schedule reviewed',array['finance']);return result;

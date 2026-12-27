@@ -22,11 +22,11 @@ begin
  if e.reconciled then raise exception 'Reopen reconciliation before adjusting the settlement';end if;
  if p_confirm is distinct from true then raise exception 'Confirm the revised agreement with the vendor';end if;
  if p_total is null or p_total::text in ('NaN','Infinity','-Infinity') or p_total<0 or p_total>1000000000000 or p_total<>round(p_total,2) then raise exception 'Enter a nonnegative total with at most two decimals';end if;
- if length(btrim(coalesce(p_reason,''))) not between 1 and 4000 then raise exception 'Add the reason for the revised settlement';end if;
+ if length(btrim(coalesce(p_reason,''),E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279))) not between 1 and 4000 then raise exception 'Add the reason for the revised settlement';end if;
  if p_total=coalesce(e.settlement_total,e.agreed_total) then raise exception 'The settlement amount has not changed';end if;
  select coalesce(sum(case when p.kind='Payment' then p.amount else -p.amount end),0) into net from public.cb_shared_payments p where p.expense_id=e.id;
  if p_total<net then raise exception 'Record the received refund first; settlement cannot be lower than net payments';end if;
- insert into public.cb_expense_settlements(expense_id,previous_total,new_total,reason,revision,created_by) values(e.id,coalesce(e.settlement_total,e.agreed_total),p_total,btrim(p_reason),e.revision+1,auth.uid());
+ insert into public.cb_expense_settlements(expense_id,previous_total,new_total,reason,revision,created_by) values(e.id,coalesce(e.settlement_total,e.agreed_total),p_total,btrim(p_reason,E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279)),e.revision+1,auth.uid());
  update public.cb_shared_expenses set settlement_total=p_total,revision=revision+1,updated_at=now() where id=e.id returning * into e;
  insert into public.cb_shared_ledger_versions values(e.id,e.revision,auth.uid(),to_jsonb(e),now());result=to_jsonb(e);insert into public.cb_shared_ledger_writes values(auth.uid(),p_client,payload,result);
  insert into public.cb_project_activity(project_id,actor_id,action,changed_fields) values(pid,auth.uid(),'Shared expense settlement updated',array['finance']);return result;
@@ -91,10 +91,10 @@ begin
  if found then if prev.payload is distinct from payload then raise exception 'Save changed during retry' using errcode='PT409';end if;return prev.response;end if;
  select * into e from public.cb_shared_expenses where id=p_expense;
  if e.revision is distinct from p_revision then raise exception 'Expense changed. Refresh before reconciling.' using errcode='PT409';end if;
- if p_reconciled is null or length(btrim(coalesce(p_note,''))) not between 1 and 4000 then raise exception 'Add a reconciliation or reopening note';end if;
+ if p_reconciled is null or length(btrim(coalesce(p_note,''),E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279))) not between 1 and 4000 then raise exception 'Add a reconciliation or reopening note';end if;
  select coalesce(sum(case when kind='Payment' then amount else -amount end),0) into net from public.cb_shared_payments where expense_id=e.id;
  if p_reconciled and net<>coalesce(e.settlement_total,e.agreed_total) then raise exception 'Only a fully settled expense can be reconciled';end if;
- update public.cb_shared_expenses set reconciled=p_reconciled,reconciliation_note=btrim(p_note),revision=revision+1,updated_at=now() where id=e.id returning * into e;
+ update public.cb_shared_expenses set reconciled=p_reconciled,reconciliation_note=btrim(p_note,E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279)),revision=revision+1,updated_at=now() where id=e.id returning * into e;
  insert into public.cb_shared_ledger_versions values(e.id,e.revision,auth.uid(),to_jsonb(e),now());result=to_jsonb(e);insert into public.cb_shared_ledger_writes values(auth.uid(),p_client,payload,result);
  insert into public.cb_project_activity(project_id,actor_id,action,changed_fields) values(pid,auth.uid(),'Shared expense reconciliation updated',array['finance']);return result;
 end;$$;
