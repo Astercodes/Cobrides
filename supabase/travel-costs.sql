@@ -13,7 +13,7 @@ begin
  if p_search is null or length(p_search)>100 then raise exception 'Keep expense searches under 100 characters';end if;
  with costs as (
  select l.item_id,l.expense_id,l.revision as link_revision,l.item_revision,e.revision as expense_revision,e.title,e.currency,coalesce(e.settlement_total,e.agreed_total) as commitment,
- coalesce((select sum(case when p.kind='Payment' then p.amount else -p.amount end) from public.cb_shared_payments p where p.expense_id=e.id),0) as net_paid,
+ coalesce((select sum(case when p.kind='Payment' then p.amount else -p.amount end) from public.cb_active_shared_payments p where p.expense_id=e.id),0) as net_paid,
  i.revision<>l.item_revision as source_changed,i.data->>'status' as travel_status
  from public.cb_travel_cost_links l join public.cb_travel_items i on i.id=l.item_id join public.cb_shared_expenses e on e.id=l.expense_id where i.trip_id=p_trip and e.project_id=t.project_id
  ),totals as (select currency,count(*) as expenses,sum(commitment) as committed,sum(net_paid) as net_paid,sum(commitment-net_paid) as balance from costs group by currency)

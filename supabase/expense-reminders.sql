@@ -4,7 +4,7 @@ alter table public.cb_planning_notifications drop constraint if exists cb_planni
 alter table public.cb_planning_notifications add constraint cb_planning_notifications_source_kind_check check(source_kind in ('project','event','task','decision','chat','expense','contribution','vendor_work','shopping'));
 create or replace function public.cb_expense_deadlines(p_expense uuid) returns table(milestone text,title text,due date,remaining numeric) language sql stable security definer set search_path='' as $$
  with expense as (
- select e.*,coalesce((select sum(case when p.kind='Payment' then p.amount else -p.amount end) from public.cb_shared_payments p where p.expense_id=e.id),0) as paid
+ select e.*,coalesce((select sum(case when p.kind='Payment' then p.amount else -p.amount end) from public.cb_active_shared_payments p where p.expense_id=e.id),0) as paid
  from public.cb_shared_expenses e join public.cb_vendor_bookings b on b.id=e.booking_id join public.cb_projects project on project.id=e.project_id
  where e.id=p_expense and not e.reconciled and b.status<>'Cancelled' and project.archived_at is null and coalesce(e.settlement_total,e.agreed_total)=e.agreed_total
  ),plan as (

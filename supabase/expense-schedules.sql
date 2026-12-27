@@ -44,17 +44,17 @@ grant execute on function public.cb_replace_expense_schedule(uuid,bigint,uuid,js
 create or replace function public.cb_shared_ledger(p_project uuid) returns jsonb language plpgsql security definer set search_path='' as $$
 begin
  if not public.cb_project_access(p_project,'finance') then raise exception 'Financial access required' using errcode='42501';end if;
- return jsonb_build_object('project',p_project,'editable',public.cb_project_access(p_project,'write'),
+ return jsonb_build_object('project',p_project,'editable',public.cb_project_access(p_project,'write'),'corrections_enabled',to_regprocedure('public.cb_correct_shared_payment(uuid,bigint,uuid,text,jsonb,boolean)') is not null,
  'expenses',(select coalesce(jsonb_agg(to_jsonb(e)||jsonb_build_object(
  'schedule_history',(select coalesce(jsonb_agg(to_jsonb(h) order by h.revision desc),'[]') from public.cb_expense_schedule_changes h where h.expense_id=e.id),'settlements',(select coalesce(jsonb_agg(to_jsonb(s) order by s.revision desc),'[]') from public.cb_expense_settlements s where s.expense_id=e.id),'booking_status',b.status,'current_booking_revision',b.revision,
- 'vendor',v.name,'net_paid',coalesce((select sum(case when p.kind='Payment' then p.amount else -p.amount end) from public.cb_shared_payments p where p.expense_id=e.id),0),
- 'payments',(select coalesce(jsonb_agg(to_jsonb(p) order by p.created_at,p.id),'[]') from public.cb_shared_payments p where p.expense_id=e.id),
+ 'vendor',v.name,'net_paid',coalesce((select sum(case when p.kind='Payment' then p.amount else -p.amount end) from public.cb_active_shared_payments p where p.expense_id=e.id),0),
+ 'payments',(select public.cb_payment_journal(e.id)),
  'history',(select coalesce(jsonb_agg(jsonb_build_object('revision',h.revision,'at',h.at,'reconciled',h.snapshot->'reconciled','note',h.snapshot->>'reconciliation_note') order by h.revision desc),'[]') from public.cb_shared_ledger_versions h where h.expense_id=e.id)
  ) order by e.created_at desc),'[]') from public.cb_shared_expenses e join public.cb_vendor_bookings b on b.id=e.booking_id join public.cb_shared_vendors v on v.id=b.vendor_id where e.project_id=p_project));
 end;$$;
 create or replace function public.cb_expense_deadlines(p_expense uuid) returns table(milestone text,title text,due date,remaining numeric) language sql stable security definer set search_path='' as $$
  with expense as (
- select e.*,coalesce((select sum(case when p.kind='Payment' then p.amount else -p.amount end) from public.cb_shared_payments p where p.expense_id=e.id),0) as paid
+ select e.*,coalesce((select sum(case when p.kind='Payment' then p.amount else -p.amount end) from public.cb_active_shared_payments p where p.expense_id=e.id),0) as paid
  from public.cb_shared_expenses e join public.cb_vendor_bookings b on b.id=e.booking_id join public.cb_projects project on project.id=e.project_id
  where e.id=p_expense and not e.reconciled and b.status<>'Cancelled' and project.archived_at is null and coalesce(e.settlement_total,e.agreed_total)=coalesce(e.schedule_total,e.agreed_total)
  ),plan as (

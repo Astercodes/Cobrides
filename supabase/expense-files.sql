@@ -34,7 +34,7 @@ begin
  if coalesce(meta->>'mimetype','') not in ('application/pdf','image/jpeg','image/png','image/webp') then raise exception 'Use a PDF, JPEG, PNG or WebP receipt';end if;
  if exists(select 1 from public.cb_file_reservations where bucket='cb-documents' and path=p_path and deleting) then raise exception 'File cleanup is in progress. Upload again.';end if;
  if length(btrim(coalesce(p_name,''))) not between 1 and 200 or coalesce(p_kind,'') not in ('Invoice','Receipt','Contract','Other') then raise exception 'Choose a file name and document type';end if;
- if p_payment is not null and not exists(select 1 from public.cb_shared_payments where id=p_payment and expense_id=p_expense) then raise exception 'Choose a payment from this expense';end if;
+ if p_payment is not null and not exists(select 1 from public.cb_active_shared_payments where id=p_payment and expense_id=p_expense) then raise exception 'Choose a payment from this expense';end if;
  select * into f from public.cb_expense_files where expense_id=p_expense and bucket='cb-documents' and path=p_path;
  if found then
   if f.payment_id is distinct from p_payment or f.name<>btrim(p_name) or f.kind<>p_kind then raise exception 'This file is already linked with different details' using errcode='PT409';end if;
