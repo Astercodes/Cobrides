@@ -55,7 +55,7 @@
     },
     "api/account-context.js": {
       "maxDuration": 60,
-      "includeFiles": "lib/chat-file-inspector.js"
+      "includeFiles": "lib/*file-inspector.js"
     }
   },
   "rewrites": [

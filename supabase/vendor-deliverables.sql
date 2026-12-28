@@ -1,6 +1,6 @@
 -- Private vendor submissions and immutable review decisions, separate from financial documents.
 begin;
-insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('cb-vendor-deliverables','cb-vendor-deliverables',false,20971520,array['application/pdf','image/jpeg','image/png','image/webp','text/plain','text/csv','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']) on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('cb-vendor-deliverables','cb-vendor-deliverables',false,20971520,array['application/pdf','image/jpeg','image/png','image/webp','video/mp4','video/webm','text/plain','text/csv','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']) on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 -- Extend the installed quota and cleanup functions without resetting later migrations.
 do $storage$
 declare signature text;definition text;
@@ -53,7 +53,7 @@ begin
  if length(btrim(coalesce(p_name,''),E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279))) not between 1 and 200 or length(coalesce(p_note,''))>3000 or p_path is null or split_part(p_path,'/',1)<>auth.uid()::text or p_path !~ '^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+$' then raise exception 'Upload your own file and check its name and note';end if;
  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text||':files',0));
  select metadata into meta from storage.objects where bucket_id='cb-vendor-deliverables' and name=p_path;
- if not found or coalesce(meta->>'mimetype','') not in ('application/pdf','image/jpeg','image/png','image/webp','text/plain','text/csv','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') then raise exception 'Upload a supported vendor deliverable first';end if;
+ if not found or coalesce(meta->>'mimetype','') not in ('application/pdf','image/jpeg','image/png','image/webp','video/mp4','video/webm','text/plain','text/csv','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') then raise exception 'Upload a supported vendor deliverable first';end if;
  if not (case when coalesce(meta->>'size','') ~ '^[0-9]+$' then (meta->>'size')::numeric between 1 and 20971520 else false end) then raise exception 'Choose a nonempty vendor file up to 20 MB';end if;
  if exists(select 1 from public.cb_file_reservations where bucket='cb-vendor-deliverables' and path=p_path and deleting) then raise exception 'File cleanup is in progress. Upload again.';end if;
  select coalesce(max(version),0) into latest from public.cb_vendor_submissions where work_id=w.id;if latest>=50 then raise exception 'This work item has reached fifty submission versions';end if;

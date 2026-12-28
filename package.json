@@ -11,13 +11,16 @@
     "check": "node --check api/integrations.js && node --check provider-connections.js && node --check app.js && node --check landing.js && node --check planning-core.js && node --check planning.js && node --check server.cjs && node --check build.cjs && node --check collaboration-core.js && node --check collaboration.js && node --check finance-core.js && node --check finance.js && node --check landing-world.js && node --check vendor-core.js && node --check vendors.js && node --check commerce-core.js && node --check commerce.js && node --check guest-core.js && node --check guest-experience.js && node --check registry-core.js && node --check registry.js && node --check preparation-core.js && node --check preparation.js && node --check operations-core.js && node --check operations.js && node --check memories.js && node --check platform-core.js && node --check platform.js && node --check platform-offline.js && node --check offline-worker.js",
     "test:shared-vendors": "node shared-vendor-check.cjs",
     "test:shared-shopping": "node shared-shopping-check.cjs",
-    "test:shared-wardrobe": "node shared-wardrobe-check.cjs"
+    "test:shared-wardrobe": "node shared-wardrobe-check.cjs",
+    "test:vendor-inspection": "node --test vendor-file-inspection.test.cjs vendor-file-inspection.sql.test.cjs vendor-inspection-browser.test.cjs chat-file-inspection.test.cjs chat-inspection-route.test.cjs"
   },
   "engines": {
     "node": ">=20.9"
   },
   "dependencies": {
     "pdf-lib": "1.17.1",
-    "sharp": "0.35.6"
+    "saxes": "6.0.0",
+    "sharp": "0.35.6",
+    "yauzl": "3.4.0"
   }
 }

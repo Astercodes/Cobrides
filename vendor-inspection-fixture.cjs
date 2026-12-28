@@ -1,0 +1,12 @@
+const fs=require('node:fs'),{createHash,randomUUID}=require('node:crypto');
+module.exports=async()=>{const f=await require('./payments-browser-fixture.cjs')(),{db,ids,project,q,one,as}=f;try{
+ await db.exec('reset role');await db.exec("do $$begin if not exists(select 1 from pg_roles where rolname='service_role') then create role service_role;end if;end$$;create table if not exists storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);alter table storage.objects add column id uuid default gen_random_uuid(),add column version text default 'initial',add column updated_at timestamptz default now();create unique index on storage.objects(bucket_id,name)");
+ for(const name of ['vendor-coordination','vendor-deliverables','vendor-coordination-reliability','vendor-file-inspection'])await db.exec(fs.readFileSync('supabase/'+name+'.sql','utf8'));await db.exec(fs.readFileSync('supabase/vendor-file-inspection.sql','utf8'));await as(0);
+ const call=async(name,args=[])=>(await one('select public.'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') v',args)).v;
+ const vendor=await call('cb_save_shared_vendor',[project.id,null,randomUUID(),'inspection-vendor',0,'QA reception team',{},[ids[2]],false]);
+ const work=await call('cb_save_vendor_work',[vendor.id,null,0,randomUUID(),{title:'QA approved production brief',kind:'Deliverable',assignedTo:ids[2],status:'To do',instructions:'Review the file before production.'}]);
+ const files=new Map();
+ async function object(bytes,mime='text/plain',actor=2){const hash=createHash('sha256').update(bytes).digest('hex'),path=ids[actor]+'/'+hash+'-'+mime.replace(/[^a-z0-9]/gi,'_');await db.exec('reset role');await q("insert into storage.objects(bucket_id,name,metadata) values('cb-vendor-deliverables',$1,$2) on conflict(bucket_id,name) do nothing",[path,{mimetype:mime,size:bytes.length}]);files.set(path,Buffer.from(bytes));await as(actor);return {path,hash,mime,bytes:bytes.length,owner:ids[actor]};}
+ async function attest(file){await db.exec('reset role');const stamp=(await one('select public.cb_vendor_object_stamp($1) v',[file.path])).v;await db.exec('set role service_role');await call('cb_record_vendor_inspection',[file.owner,file.path,file.hash,file.mime,file.bytes,stamp]);await as(0);return stamp;}
+ return {...f,call,vendor,work,files,object,attest};
+ }catch(e){await db.close();throw e;}};
