@@ -37,7 +37,7 @@ begin
  for k,val in select key,value #>> '{}' from jsonb_each(p_data) loop
  if jsonb_typeof(p_data->k)<>'string' or length(val)>(case when k in ('requirements','notes','facilities','accessibility') then 3000 else 500 end) then raise exception 'Venue fields must be text within their limits';end if;
  end loop;
- if length(btrim(coalesce(p_data->>'title',''))) not between 1 and 160 then raise exception 'Add a venue record title';end if;
+ if length(btrim(coalesce(p_data->>'title',''),E' \t\r\n\f'||chr(11)||chr(160)||chr(5760)||chr(8192)||chr(8193)||chr(8194)||chr(8195)||chr(8196)||chr(8197)||chr(8198)||chr(8199)||chr(8200)||chr(8201)||chr(8202)||chr(8232)||chr(8233)||chr(8239)||chr(8287)||chr(12288)||chr(65279))) not between 1 and 160 then raise exception 'Add a venue record title';end if;
  foreach k in array array['capacity','expectedGuests'] loop
  val=coalesce(p_data->>k,'');if val<>'' and (val !~ '^\d{1,6}$' or val::integer>100000) then raise exception 'Guest counts must be whole numbers up to 100000';end if;
  end loop;
