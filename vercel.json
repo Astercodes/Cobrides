@@ -38,6 +38,24 @@
           "value": "no-cache"
         }
       ]
+    },
+    {
+      "source": "/qa-storage-check.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/qa-storage-check.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
   "functions": {
