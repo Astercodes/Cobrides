@@ -12,7 +12,8 @@
     "test:shared-vendors": "node shared-vendor-check.cjs",
     "test:shared-shopping": "node shared-shopping-check.cjs",
     "test:shared-wardrobe": "node shared-wardrobe-check.cjs",
-    "test:vendor-inspection": "node --test vendor-file-inspection.test.cjs vendor-file-inspection.sql.test.cjs vendor-inspection-browser.test.cjs chat-file-inspection.test.cjs chat-inspection-route.test.cjs"
+    "test:vendor-inspection": "node --test vendor-file-inspection.test.cjs vendor-file-inspection.sql.test.cjs vendor-inspection-browser.test.cjs chat-file-inspection.test.cjs chat-inspection-route.test.cjs",
+    "test:shopping": "node --test --test-concurrency=1 commerce.test.cjs commerce-samples.test.cjs commerce-studio.test.cjs shopping-links.test.cjs shopping-journey.test.cjs shared-shopping.sql.test.cjs shared-shopping.ui.test.cjs retail-expenses.sql.test.cjs retail-expenses.ui.test.cjs shopping-notifications.sql.test.cjs shopping-notifications.ui.test.cjs shopping-reliability.sql.test.cjs shopping-reliability.ui.test.cjs shopping-integrated.test.cjs link-preview.test.cjs"
   },
   "engines": {
     "node": ">=20.9"
